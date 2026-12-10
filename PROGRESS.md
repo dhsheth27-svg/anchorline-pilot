@@ -7,7 +7,8 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ Project folder linked to GitHub repo `anchorline-pilot` (private)
 - ✅ 1. Alpaca paper keys: account PA3AP3XRE, $100,000 cash, flat, news feed works
 - ✅ 2. Gemini API key works; model `gemini-3.5-flash-lite` available, JSON test call passed
-- ⏳ 3. Gmail: your personal account + `+anchorline` alias, app password needed
+- ✅ 3. Mailbox connected by Google sign-in (send + read only); bot address = `+anchorline` alias
+- ❌ 3b. Re-do the Google sign-in on 13 Dec (testing-mode access lasts 7 days)
 - ❌ 4. Your alert email in `.env`
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
@@ -33,5 +34,5 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ❌ Trade pages · ❌ Devil's advocate · ❌ Shadow portfolio · ❌ Question replies · ❌ Funnel · ❌ Post-mortems · ❌ End-of-pilot report · ❌ Playbook + ATR sizing · ❌ Corroboration · ❌ Macro-day factor · ❌ Trust by (source, event) · ❌ Language toggle · ❌ Export
 
 ## Pre-launch (13 Dec)
-- ❌ After pilot: revoke the Gmail app password
+- ❌ After pilot: remove the app at myaccount.google.com/permissions
 - ❌ Tests, link test, email tests · ❌ README · ❌ Account reset to $100k · ❌ Final checklist

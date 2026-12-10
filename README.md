@@ -29,12 +29,13 @@ cp .env.example .env   # fill in keys
   rate-limit page, and the daily quota resets at midnight Pacific (3:00 am ET), before the 7:00 am ET news sweep.
   The free tier lets Google use submitted content to improve its products. News is public, but Karthik's emails
   are also sent to the model for sorting, so no confidential client data should be emailed to the bot.
-- **Email: the owner's personal Gmail with a `+anchorline` alias** (chosen over a separate bot account).
-  Graders and Karthik write to `<you>+anchorline@gmail.com`, which Gmail delivers to the same inbox.
-  Privacy rules enforced in code:
-  - The inbox check asks Gmail only for messages addressed to the alias. Other personal mail is never
-    downloaded, stored, logged, shown on the dashboard or sent to the AI.
+- **Email: the owner's own Google mailbox with a `+anchorline` alias, connected by Google sign-in (OAuth)**
+  (chosen over a separate bot account and over an app password). It reuses the OAuth app from an earlier project,
+  asking only for `gmail.send` and `gmail.readonly`. Graders and Karthik write to `<you>+anchorline@<domain>`,
+  which is delivered to the same inbox. Privacy rules enforced in code:
+  - The inbox check asks Gmail only for messages addressed to the alias. Other mail is never downloaded,
+    stored, logged, shown on the dashboard or sent to the AI.
   - Of the alias mail, only mail from Karthik's address that passes SPF/DKIM is acted on. Everything else is
     logged as "received and ignored", never answered.
-  - The app password gives full access to the mailbox, so it is revoked at myaccount.google.com/apppasswords
-    after the pilot (in the final checklist).
+  - The OAuth app is in Google's testing mode, so access expires 7 days after sign-in. It is renewed on 13 Dec
+    (lasting through the pilot) and revoked at myaccount.google.com/permissions afterwards.
