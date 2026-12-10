@@ -164,3 +164,23 @@ SCHEDULE_ET = {
 }
 INBOX_EVERY_MIN = 15
 INTRADAY_HOURS_ET = [10, 11, 12, 13, 14, 15]
+
+# Family ownership shares (assumption agreed 10 Dec): unequal, a few anchor families and a long tail.
+# Percent of the pilot portfolio; must sum to 100. Family 7 is the one shown on the /family page.
+FAMILY_SHARES_PCT = {
+    1: 18.0, 2: 14.0, 3: 11.0, 4: 9.0, 5: 8.0, 6: 7.0, 7: 6.0,
+    8: 5.5, 9: 5.0, 10: 4.5, 11: 4.0, 12: 3.0, 13: 2.5, 14: 2.5,
+}
+REPRESENTATIVE_FAMILY = 7
+
+# Macro calendar for the test week (official BLS / Census / BEA / Fed calendars, checked 10 Dec 2026).
+# Only ever shrinks position size on these days; never a trade trigger. No CPI or FOMC falls in the window.
+MACRO_DAYS = {
+    "2026-12-15": (0.85, "BLS Producer Price Index (Nov), 8:30 am ET"),
+    "2026-12-16": (0.85, "Census advance retail sales (Nov), 8:30 am ET"),
+    "2026-12-18": (0.90, "Quadruple witching (options and futures expiry); minor BLS/BEA releases"),
+}
+
+
+def macro_day_factor(day_iso: str) -> float:
+    return MACRO_DAYS.get(day_iso, (1.0, ""))[0]

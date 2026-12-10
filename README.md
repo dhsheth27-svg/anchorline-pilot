@@ -41,3 +41,11 @@ cp .env.example .env   # fill in keys
     (not the alias), so the bot never reads its own alerts.
   - The OAuth app is in Google's testing mode, so access expires 7 days after sign-in. It is renewed on 13 Dec
     (lasting through the pilot) and revoked at myaccount.google.com/permissions afterwards.
+- **Family ownership shares** (assumption, agreed 10 Dec): 14 families with unequal shares that sum to 100%:
+  18, 14, 11, 9, 8, 7, 6, 5.5, 5, 4.5, 4, 3, 2.5, 2.5 (Families 1–14, no real names). The `/family` page shows
+  Family 7 (6%), a mid-sized family. Values live in `FAMILY_SHARES_PCT` in `anchorline/config.py`.
+- **Macro days** (official BLS, Census, BEA and Fed calendars, checked 10 Dec 2026). They only shrink position
+  size, never trigger a trade: Tue 15 Dec PPI (85%), Wed 16 Dec retail sales (85%), Fri 18 Dec quadruple
+  witching (90%). No CPI (released 10 Dec) and no FOMC meeting (8–9 Dec) fall in the test week.
+- **SEC EDGAR contact:** EDGAR requires automated readers to name a contact email, so requests carry
+  "Anchorline Pilot <bot address>" (agreed 10 Dec).

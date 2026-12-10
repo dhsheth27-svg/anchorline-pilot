@@ -13,7 +13,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
 - ❌ 5c. cron-job.org free account to trigger the schedule (after first deploy, ~5 min)
-- ⏳ 7. Decisions: family shares, macro-day sizing, EDGAR contact (proposed 10 Dec, awaiting OK)
+- ✅ 7. Decisions: family shares (Family 7 shown), macro-day sizing, EDGAR contact — in config, tested
 - ❌ 8. UptimeRobot (after deploy)
 
 ## Core build (10–11 Dec)

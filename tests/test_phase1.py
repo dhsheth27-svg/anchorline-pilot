@@ -96,3 +96,18 @@ def test_bot_alias():
     assert bot_alias("me@gmail.com") == "me+anchorline@gmail.com"
     assert bot_alias("me+old@gmail.com") == "me+anchorline@gmail.com"
     assert bot_alias("") == ""
+
+
+def test_family_shares_sum_to_100():
+    from anchorline.config import FAMILY_SHARES_PCT, REPRESENTATIVE_FAMILY
+    assert len(FAMILY_SHARES_PCT) == 14
+    assert abs(sum(FAMILY_SHARES_PCT.values()) - 100) < 1e-9
+    assert len(set(FAMILY_SHARES_PCT.values())) > 1  # unequal
+    assert REPRESENTATIVE_FAMILY in FAMILY_SHARES_PCT
+
+
+def test_macro_day_factor_only_shrinks():
+    from anchorline.config import MACRO_DAYS, macro_day_factor
+    assert macro_day_factor("2026-12-14") == 1.0
+    assert macro_day_factor("2026-12-16") == 0.85
+    assert all(0 < f <= 1 for f, _ in MACRO_DAYS.values())
