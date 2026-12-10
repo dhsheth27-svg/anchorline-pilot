@@ -89,3 +89,10 @@ def test_init_db_idempotent(tmp_path):
     init_db(eng)
     with eng.connect() as c:
         assert c.execute(select(func.count()).select_from(config_versions)).scalar() == 1
+
+
+def test_bot_alias():
+    from anchorline.config import bot_alias
+    assert bot_alias("me@gmail.com") == "me+anchorline@gmail.com"
+    assert bot_alias("me+old@gmail.com") == "me+anchorline@gmail.com"
+    assert bot_alias("") == ""

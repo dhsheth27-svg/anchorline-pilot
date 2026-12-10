@@ -27,6 +27,14 @@ def _bool(name: str, default: bool) -> bool:
     return default if v is None or v == "" else v.strip().lower() in ("1", "true", "yes", "on")
 
 
+def bot_alias(address: str, tag: str = "anchorline") -> str:
+    """you@gmail.com -> you+anchorline@gmail.com (Gmail delivers +tag mail to the same inbox)."""
+    if "@" not in address:
+        return ""
+    local, domain = address.split("@", 1)
+    return f"{local.split('+')[0]}+{tag}@{domain}"
+
+
 class Settings(BaseModel):
     alpaca_key: str = ""
     alpaca_secret: str = ""
@@ -36,6 +44,9 @@ class Settings(BaseModel):
     dry_run: bool = True  # safe default: nothing is ordered unless DRY_RUN=false is set explicitly
     gmail_address: str = ""
     gmail_app_password: str = ""
+    # The only address the bot answers to: a "+anchorline" alias of the Gmail login. Mail to any other
+    # address in that inbox is personal and is never read, stored or sent to the AI.
+    bot_email: str = ""
     karthik_email: str = "squad_1@pg27.mesaschool.co"
     report_to: str = "squad_1@pg27.mesaschool.co"
     alert_email: str = ""
@@ -56,6 +67,7 @@ class Settings(BaseModel):
             dry_run=_bool("DRY_RUN", True),
             gmail_address=e("GMAIL_ADDRESS", ""),
             gmail_app_password=e("GMAIL_APP_PASSWORD", ""),
+            bot_email=(e("BOT_EMAIL") or bot_alias(e("GMAIL_ADDRESS", ""))).lower(),
             karthik_email=(e("KARTHIK_EMAIL") or "squad_1@pg27.mesaschool.co").lower(),
             report_to=e("REPORT_TO") or "squad_1@pg27.mesaschool.co",
             alert_email=e("ALERT_EMAIL", ""),
