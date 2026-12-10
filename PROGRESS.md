@@ -18,21 +18,24 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 
 ## Core build (10–11 Dec)
 - ✅ Config, database, paper-only startup check (8 tests pass; live check passed: no shorting, margin 1×, options off)
-- ❌ News intake and archive
-- ❌ Classification and scoring
-- ❌ Risk module with tests
-- ❌ Execution and exits
-- ❌ Learning loop
-- ❌ Outgoing email
-- ❌ Incoming email
-- ❌ Basic dashboard
-- ❌ Deploy, scheduler, heartbeat, reconciliation
-- ❌ Dry run (7–10 Dec news)
+- ✅ News intake and archive
+- ✅ Classification and scoring
+- ✅ Risk module with tests
+- ✅ Execution and exits
+- ✅ Learning loop
+- ✅ Outgoing email
+- ✅ Incoming email
+- ✅ Basic dashboard
+- ✅ Deploy, scheduler, heartbeat, reconciliation
+- ⏳ Dry run: live dry-run tick on 10 Dec worked end to end (news → Gemini → score); replay of 7–10 Dec next
 - ❌ Live paper session (night of 11 Dec IST)
 
 ## Features (12 Dec, priority order)
-- ❌ Trade pages · ❌ Devil's advocate · ❌ Shadow portfolio · ❌ Question replies · ❌ Funnel · ❌ Post-mortems · ❌ End-of-pilot report · ❌ Playbook + ATR sizing · ❌ Corroboration · ❌ Macro-day factor · ❌ Trust by (source, event) · ❌ Language toggle · ❌ Export
+- ✅ Trade pages · ✅ Devil's advocate · ✅ Shadow portfolio · ✅ Question replies · ✅ Funnel · ✅ Post-mortems · ✅ End-of-pilot report · ✅ Playbook + ATR sizing · ✅ Corroboration · ✅ Macro-day factor · ✅ Trust by (source, event) · ❌ Language toggle · ✅ Export
 
 ## Pre-launch (13 Dec)
 - ❌ After pilot: remove the app at myaccount.google.com/permissions
-- ❌ Tests, link test, email tests · ❌ README · ❌ Account reset to $100k · ❌ Final checklist
+- ⏳ Tests (54 passing), link test, email tests · ❌ README · ❌ Account reset to $100k · ❌ Final checklist
+
+
+Live dashboard: https://anchorline-pilot-green.vercel.app (dry-run mode, reports go to own address until 13 Dec)
