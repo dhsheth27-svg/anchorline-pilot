@@ -5,7 +5,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 ## Setup
 - ✅ Machine check (Python 3.12, git, GitHub login, Railway tool)
 - ✅ Project folder linked to GitHub repo `anchorline-pilot` (private)
-- ⏳ 1. Alpaca paper keys (new secret saved; key ID still needed)
+- ✅ 1. Alpaca paper keys: account PA3AP3XRE, $100,000 cash, flat, news feed works
 - ❌ 2. AI key: Gemini (free, already wired) or Claude (decision)
 - ❌ 3. Bot Gmail account and app password
 - ❌ 4. Your alert email in `.env`
@@ -16,7 +16,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ❌ 8. UptimeRobot (after deploy)
 
 ## Core build (10–11 Dec)
-- ⏳ Config, database, paper-only startup check (code and 8 tests pass; live check waits on keys)
+- ✅ Config, database, paper-only startup check (8 tests pass; live check passed: no shorting, margin 1×, options off)
 - ❌ News intake and archive
 - ❌ Classification and scoring
 - ❌ Risk module with tests

@@ -78,6 +78,7 @@ def startup_check(c) -> StartupReport:
         cfg = c.get_account_configurations()
         if bad := _config_ok(cfg):
             raise NotPaperError("Account settings would not hold: " + ", ".join(bad))
+        acct = c.get_account()  # re-read so the report shows the post-change multiplier and buying power
 
     return StartupReport(
         account_number=acct.account_number,
