@@ -1,0 +1,34 @@
+# Anchorline pilot: progress
+
+Legend: ✅ done · ⏳ in progress · ❌ not started
+
+## Setup
+- ✅ Machine check (Python 3.12, git, GitHub login, Railway tool)
+- ✅ Project folder linked to GitHub repo `anchorline-pilot` (private)
+- ⏳ 1. Alpaca paper keys (new secret saved; key ID still needed)
+- ❌ 2. AI key: Gemini (free, already wired) or Claude (decision)
+- ❌ 3. Bot Gmail account and app password
+- ❌ 4. Your alert email in `.env`
+- ❌ 5. Hosting: Vercel (Pro needed for the schedule) + Neon database (decision)
+- ❌ 7. Decisions: model, AI cap, family shares, macro dates
+- ❌ 8. UptimeRobot (after deploy)
+
+## Core build (10–11 Dec)
+- ⏳ Config, database, paper-only startup check (code and 8 tests pass; live check waits on keys)
+- ❌ News intake and archive
+- ❌ Classification and scoring
+- ❌ Risk module with tests
+- ❌ Execution and exits
+- ❌ Learning loop
+- ❌ Outgoing email
+- ❌ Incoming email
+- ❌ Basic dashboard
+- ❌ Deploy, scheduler, heartbeat, reconciliation
+- ❌ Dry run (7–10 Dec news)
+- ❌ Live paper session (night of 11 Dec IST)
+
+## Features (12 Dec, priority order)
+- ❌ Trade pages · ❌ Devil's advocate · ❌ Shadow portfolio · ❌ Question replies · ❌ Funnel · ❌ Post-mortems · ❌ End-of-pilot report · ❌ Playbook + ATR sizing · ❌ Corroboration · ❌ Macro-day factor · ❌ Trust by (source, event) · ❌ Language toggle · ❌ Export
+
+## Pre-launch (13 Dec)
+- ❌ Tests, link test, email tests · ❌ README · ❌ Account reset to $100k · ❌ Final checklist
