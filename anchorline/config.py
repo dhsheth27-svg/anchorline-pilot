@@ -1,0 +1,153 @@
+"""Every number the system uses lives here, each with the reason it was chosen.
+
+`Settings` comes from environment variables (secrets, switches).
+`Rules` is the trading policy: it is versioned in the database, shown on the dashboard
+("Rules in use"), and is the schema Karthik's rule-change emails are validated against.
+"""
+from __future__ import annotations
+
+import os
+from datetime import time
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field, field_validator
+
+load_dotenv()
+
+ET = ZoneInfo("America/New_York")
+IST = ZoneInfo("Asia/Kolkata")
+
+# Hard-coded on purpose: there is no setting that can point this system at a live account.
+PAPER_BASE_URL = "https://paper-api.alpaca.markets"
+
+
+def _bool(name: str, default: bool) -> bool:
+    v = os.getenv(name)
+    return default if v is None or v == "" else v.strip().lower() in ("1", "true", "yes", "on")
+
+
+class Settings(BaseModel):
+    alpaca_key: str = ""
+    alpaca_secret: str = ""
+    gemini_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    database_url: str = "sqlite:///anchorline.db"
+    dry_run: bool = True  # safe default: nothing is ordered unless DRY_RUN=false is set explicitly
+    gmail_address: str = ""
+    gmail_app_password: str = ""
+    karthik_email: str = "squad_1@pg27.mesaschool.co"
+    report_to: str = "squad_1@pg27.mesaschool.co"
+    alert_email: str = ""
+    # Extra senders trusted like Karthik, for pre-pilot testing only. Must be empty during the pilot.
+    test_allowlist: list[str] = []
+    dashboard_url: str = "http://localhost:8000"
+    sec_user_agent: str = ""
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        e = os.getenv
+        return cls(
+            alpaca_key=e("ALPACA_API_KEY", ""),
+            alpaca_secret=e("ALPACA_SECRET_KEY", ""),
+            gemini_key=e("GEMINI_API_KEY", ""),
+            gemini_model=e("GEMINI_MODEL") or cls.model_fields["gemini_model"].default,
+            database_url=e("DATABASE_URL") or cls.model_fields["database_url"].default,
+            dry_run=_bool("DRY_RUN", True),
+            gmail_address=e("GMAIL_ADDRESS", ""),
+            gmail_app_password=e("GMAIL_APP_PASSWORD", ""),
+            karthik_email=(e("KARTHIK_EMAIL") or "squad_1@pg27.mesaschool.co").lower(),
+            report_to=e("REPORT_TO") or "squad_1@pg27.mesaschool.co",
+            alert_email=e("ALERT_EMAIL", ""),
+            test_allowlist=[a.strip().lower() for a in e("TEST_ALLOWLIST", "").split(",") if a.strip()],
+            dashboard_url=e("DASHBOARD_URL") or "http://localhost:8000",
+            sec_user_agent=e("SEC_USER_AGENT", ""),
+        )
+
+
+def F(default, why: str, **kw):
+    """A rule field whose description is its rationale (shown on the dashboard)."""
+    return Field(default, description=why, **kw)
+
+
+class Rules(BaseModel):
+    # --- Position sizing (hard rule 3) ---
+    max_position_pct: float = F(0.10, "Pilot rule: no single stock above 10% of the portfolio.", gt=0, le=0.25)
+    entry_cap_pct: float = F(0.08, "New entries are capped at 8% of equity (pending orders included) so a price rise cannot push a fresh position past 10%.", gt=0, le=0.25)
+    target_position_pct: float = F(0.05, "Normal entry size before trust scaling: 4-6% keeps any one mistake small.", gt=0, le=0.25)
+    trim_above_pct: float = F(0.095, "A position that drifts above 9.5% is trimmed back so it never reaches 10%.", gt=0, le=0.25)
+
+    # --- Cash (hard rule 4) ---
+    min_cash_pct: float = F(0.10, "At least 10% of equity stays in cash, so the account can never run dry.", ge=0, le=0.9)
+
+    # --- Holding period (hard rule 2) ---
+    max_holding_days: int = F(3, "Pilot rule: sold within 3 trading days, entry day counted as day 1.", ge=1, le=10)
+
+    # --- Brakes ---
+    max_open_positions: int = F(12, "At ~5% each, 12 positions uses at most ~60% of equity and keeps the book reviewable.", ge=0, le=30)
+    daily_loss_limit_pct: float = F(0.03, "If equity falls 3% in a day, no new entries for the rest of that day.", gt=0, le=0.5)
+    min_price: float = F(5.0, "Stocks under $5 have wide spreads and erratic moves.", ge=0)
+    min_avg_volume: int = F(500_000, "Average daily shares traded; thin stocks are hard to exit cleanly.", ge=0)
+    min_avg_dollar_volume: float = F(10_000_000, "Average daily dollar volume; our order must be a tiny fraction of the day's trading.", ge=0)
+    max_premove_pct: float = F(0.08, "If the stock already moved more than 8% since the news, the move is priced in.", gt=0, le=1)
+    max_spread_pct: float = F(0.01, "Skip if bid/ask spread is above 1% of price (free IEX quotes, so this is loose on purpose).", gt=0, le=0.2)
+    stop_loss_pct: float = F(0.04, "Each entry carries a stop 4% below entry: a wrong call costs at most ~0.2% of the portfolio.", gt=0, le=0.5)
+    take_profit_min_pct: float = F(0.03, "Take-profit sits at the expected move, but never closer than 3%.", gt=0, le=1)
+    limit_buffer_pct: float = F(0.003, "Buy limit = ask + 0.3%: marketable, but never a blind market order at the open.", ge=0, le=0.05)
+
+    # --- Decision thresholds ---
+    score_threshold: float = F(0.30, "final_score = confidence x materiality weight x source trust must clear this.", ge=0, le=1)
+    score_floor: float = F(0.24, "If behind pace on trade count the threshold may drop, but never below this floor.", ge=0, le=1)
+    min_materiality: int = F(3, "Materiality 1-2 events (minor PR, routine filings) never trigger a trade.", ge=1, le=5)
+    min_confidence: float = F(0.55, "The classifier must be more sure than a coin flip, with margin.", ge=0, le=1)
+    trade_target: int = F(20, "Pilot needs at least 20 completed trades by Friday's close.", ge=0)
+    max_entries_per_day: int = F(7, "About 5-7 quality entries a day Monday to Wednesday reaches 20+ without forcing trades.", ge=0, le=30)
+
+    # --- Calendar (ET) ---
+    friday_entry_cutoff: time = F(time(11, 0), "Friday entries only before 11:00 ET: they still get some time to work before the flatten.")
+    exit_time: time = F(time(15, 45), "Time-stops, trims and the Friday flatten run at 15:45 ET, 15 minutes before the close.")
+
+    # --- Karthik-controllable filters ---
+    pause_trading: bool = F(False, "Karthik can pause all new entries; exits still run.")
+    excluded_sectors: list[str] = F([], "Sectors Karthik has ruled out (matched on SEC industry codes).")
+    excluded_tickers: list[str] = F([], "Tickers Karthik has ruled out.")
+    allowed_event_types: list[str] = F([], "If set, only these event types may trigger a trade.")
+
+    # --- Source trust learning ---
+    trust_floor: float = F(0.20, "A source is never trusted less than 0.2 (it simply stops clearing the threshold).", ge=0, le=1)
+    trust_ceiling: float = F(0.90, "No source is ever fully trusted.", ge=0, le=1)
+    trust_prior_alpha: float = F(2.0, "Beta(2,2) prior: every source starts at 0.5 and needs evidence to move.", gt=0)
+    trust_prior_beta: float = F(2.0, "Beta(2,2) prior: every source starts at 0.5 and needs evidence to move.", gt=0)
+
+    @field_validator("excluded_tickers")
+    @classmethod
+    def _upper(cls, v: list[str]) -> list[str]:
+        return [t.strip().upper() for t in v if t.strip()]
+
+
+# Materiality 1-5 -> weight in the score. 3 is the minimum that can trade.
+MATERIALITY_WEIGHT = {1: 0.2, 2: 0.4, 3: 0.65, 4: 0.85, 5: 1.0}
+
+EVENT_TYPES = [
+    "earnings_beat", "earnings_miss", "guidance_raise", "guidance_cut", "fda_approval", "fda_rejection",
+    "m_and_a_target", "m_and_a_acquirer", "contract_win", "buyback", "analyst_upgrade", "analyst_downgrade",
+    "executive_change", "legal_regulatory", "offering_dilution", "other",
+]
+
+# Long-only: only these events can ever produce a buy. The rest are logged and skipped.
+BULLISH_EVENTS = {
+    "earnings_beat", "guidance_raise", "fda_approval", "m_and_a_target", "contract_win", "buyback", "analyst_upgrade",
+}
+
+# Daily schedule, ET. Shown on the dashboard in ET and IST.
+SCHEDULE_ET = {
+    "news_sweep_1": time(7, 0),
+    "daily_report": time(8, 30),
+    "decide": time(9, 0),
+    "entries": time(9, 35),
+    "exits": time(15, 45),
+    "exits_retry": time(15, 52),
+    "end_of_day": time(16, 15),
+}
+INBOX_EVERY_MIN = 15
+INTRADAY_HOURS_ET = [10, 11, 12, 13, 14, 15]
