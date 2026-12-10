@@ -25,3 +25,7 @@ cp .env.example .env   # fill in keys
   or volume filters), several news items are classified in one request, and calls are spaced out. If the daily
   limit is still hit, the system behaves as the AI-spending cap requires: it keeps managing exits and sending
   emails but stops scoring new news, and the report says so.
+  Google does not publish fixed free-tier numbers per model; they are shown per project on the AI Studio
+  rate-limit page, and the daily quota resets at midnight Pacific (3:00 am ET), before the 7:00 am ET news sweep.
+  The free tier lets Google use submitted content to improve its products. News is public, but Karthik's emails
+  are also sent to the model for sorting, so no confidential client data should be emailed to the bot.
