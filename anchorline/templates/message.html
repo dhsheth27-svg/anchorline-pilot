@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if message %}<p class="lead">{{ message }}</p>{% endif %}
+{% if at %}<p class="muted small">Published {{ at|both }}</p>{% endif %}
+{% if body %}<pre class="body">{{ body }}</pre>{% endif %}
+<p><a href="/">Back to the overview</a></p>
+{% endblock %}

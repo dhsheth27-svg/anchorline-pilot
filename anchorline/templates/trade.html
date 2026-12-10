@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% macro kv(d) %}<table>{% for k, v in d.items() %}<tr><td class="muted">{{ k|replace('_', ' ') }}</td><td>{% if v is mapping %}{% for k2, v2 in v.items() %}{{ k2|replace('_', ' ') }}: {{ v2 }}{{ ', ' if not loop.last }}{% endfor %}{% else %}{{ v|j }}{% endif %}</td></tr>{% endfor %}</table>{% endmacro %}
+{% block title %}{{ t.ticker }} · {{ t.id }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/karthik">← all trades</a></p>
+<h1>{{ t.ticker }} <span class="muted" style="font-weight:400">· trade {{ t.id }} · {{ t.status }}</span></h1>
+
+<h2>The news</h2>
+<div class="card">
+  <div style="font-size:17px;font-weight:600">{{ (news.headline if news else reason.headline) or 'Headline not recorded' }}</div>
+  {% if reason.quote %}<blockquote>“{{ reason.quote }}”</blockquote>{% endif %}
+  <p class="small">
+    {% if reason.url or (news and news.url) %}<a href="{{ reason.url or news.url }}" target="_blank" rel="noopener noreferrer">Original article ↗</a>{% endif %}
+    · {% if news and news.archive_url %}<a href="{{ news.archive_url }}" target="_blank" rel="noopener noreferrer">Archived copy ↗</a>{% else %}<span class="muted">archive pending</span>{% endif %}
+  </p>
+  <p class="small muted">Source: <b>{{ reason.source or t.source or '—' }}</b>, trusted {{ '%.2f'|format(reason.source_trust) if reason.source_trust is not none else '—' }} at the time.
+    {% if news_time %}Published {{ news_time|both }}.{% endif %}
+    {% if reason.corroboration %}Also carried by: {{ reason.corroboration|j }}.{% endif %}</p>
+</div>
+
+<h2>How the system read it</h2>
+<div class="card">
+  {% set c = cand %}
+  <div class="grid small">
+    <div><div class="label">Event</div><b>{{ (c.event_type if c else reason.event_type) or '—' }}</b></div>
+    <div><div class="label">Direction</div><b>{{ (c.direction if c else reason.direction) or '—' }}</b></div>
+    <div><div class="label">Materiality (1–5)</div><b>{{ c.materiality if c and c.materiality is not none else '—' }}</b></div>
+    <div><div class="label">Confidence</div><b>{{ '%.0f%%'|format(c.confidence * 100) if c and c.confidence is not none else '—' }}</b></div>
+    <div><div class="label">Expected move</div><b>{% set em = c.expected_move_pct if c else reason.expected_move_pct %}{{ '%+.1f%%'|format(em) if em is not none else '—' }}</b></div>
+    <div><div class="label">Horizon</div><b>{{ (c.horizon_days ~ ' trading day(s)') if c and c.horizon_days else '—' }}</b></div>
+    <div><div class="label">Score vs threshold</div><b>{{ '%.2f'|format(reason.score) if reason.score is not none else '—' }}</b> / {{ '%.2f'|format(reason.threshold) if reason.threshold is not none else '—' }}</div>
+  </div>
+  {% if c and c.risks %}<p class="small"><b>Risks noted:</b> {{ c.risks }}</p>{% endif %}
+</div>
+
+<h2>The case for, and the devil's advocate</h2>
+<div class="two">
+  <div class="card"><h3>Case for</h3><p>{{ (c.reasoning if c else none) or reason.why or '—' }}</p></div>
+  <div class="card"><h3>Strongest case against</h3><p>{{ devil.strongest_case_against or '—' }}</p>
+    <p class="small"><b>Key risk:</b> {{ devil.key_risk or '—' }}</p>
+    <p class="small"><b>Verdict:</b> {{ devil.verdict or '—' }}</p></div>
+</div>
+
+<h2>Risk checklist</h2>
+{% if c and c.checklist %}
+<div class="scroll"><table>
+  <tr><th>Rule</th><th>Actual</th><th>Limit</th><th>OK?</th></tr>
+  {% for r in c.checklist %}<tr><td>{{ r.rule }}</td><td>{{ r.value|j }}</td><td>{{ r.limit|j }}</td><td>{{ '✅' if r.ok else '❌' }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="muted">No checklist recorded.</p>{% endif %}
+
+<div class="two">
+  <div><h2>Position size</h2>{% if c and c.sizing %}<div class="scroll">{{ kv(c.sizing) }}</div>{% else %}<p class="muted">Not recorded.</p>{% endif %}</div>
+  <div><h2>Market at decision time</h2>{% if c and c.market %}<div class="scroll">{{ kv(c.market) }}</div>{% else %}<p class="muted">Not recorded.</p>{% endif %}</div>
+</div>
+
+<h2>Price</h2>
+{% if chart %}<div class="card"><div class="chart"><canvas id="price"></canvas></div></div>
+<p class="small muted">5-minute closing prices from Alpaca (times in ET). Markers: news, entry, exit.</p>
+{% else %}<p class="muted">Chart unavailable.</p>{% endif %}
+
+<h2>Outcome</h2>
+<div class="grid">
+  <div class="card"><div class="label">Bought</div><b>{{ t.qty|j }} @ {{ t.entry_price|money }}</b><div class="small muted">{{ t.entry_at|both }}</div></div>
+  <div class="card"><div class="label">Sold</div><b>{{ t.exit_price|money }}</b><div class="small muted">{{ t.exit_at|both }} {{ t.exit_reason or '' }}</div></div>
+  <div class="card"><div class="label">Profit / loss</div><b class="{{ 'pos' if (t.pnl_usd or 0) > 0 else 'neg' if (t.pnl_usd or 0) < 0 }}">{{ t.pnl_usd|money }} ({{ t.return_pct|pct }})</b></div>
+  <div class="card"><div class="label">SPY over the same time</div><b>{{ t.spy_return_pct|pct }}</b><div class="small">{{ 'Beat the market' if t.win else ('Did not beat the market' if t.win is not none else '') }}</div></div>
+</div>
+{% if reason.planned_exit or t.planned_exit_date %}<p class="small muted">Plan: {{ reason.planned_exit or '—' }} (exit by {{ t.planned_exit_date or '—' }}; stop {{ t.stop_price|money }}, target {{ t.target_price|money }}).</p>{% endif %}
+{% if t.post_mortem %}<h3>Post-mortem</h3><p>{{ t.post_mortem }}</p>{% endif %}
+
+<h2>Broker orders</h2>
+{% if orders %}
+<div class="scroll"><table>
+  <tr><th>Side</th><th>Type</th><th class="r">Qty</th><th class="r">Limit</th><th>Status</th><th class="r">Filled at</th><th>Our order ID</th><th>Alpaca order ID</th><th>Sent</th></tr>
+  {% for o in orders %}<tr><td>{{ o.side }}</td><td>{{ o.type or '—' }}</td><td class="r">{{ o.qty|j }}</td><td class="r">{{ o.limit_price|money }}</td><td>{{ o.status or '—' }}</td><td class="r">{{ o.filled_avg_price|money }}</td><td><code>{{ o.client_order_id }}</code></td><td><code class="small">{{ o.alpaca_id or '—' }}</code></td><td class="small">{{ o.created_at|both }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="muted">No orders recorded.</p>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if chart %}
+<script>
+(() => {
+  const C = {{ chart|tojson }}, colors = {News: "#d9822b", Entry: "#1a7f45", Exit: "#b42318"};
+  const marks = C.markers.map(m => ({label: m.label, type: "line", showLine: false, pointRadius: 7, pointStyle: "triangle",
+    borderColor: colors[m.label], backgroundColor: colors[m.label], data: C.labels.map((_, i) => i === m.i ? m.y : null)}));
+  new Chart(document.getElementById("price"), {type: "line",
+    data: {labels: C.labels, datasets: [{label: "{{ t.ticker }}", data: C.closes, borderColor: "#1f4e8c", pointRadius: 0, borderWidth: 1.5}, ...marks]},
+    options: {maintainAspectRatio: false, scales: {x: {ticks: {maxTicksLimit: 10}}}, plugins: {tooltip: {mode: "index", intersect: false}}}});
+})();
+</script>
+{% endif %}
+{% endblock %}

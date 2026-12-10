@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Anchorline pilot</h1>
+<p class="lead">A one-week paper-trading pilot (14–18 Dec 2026) for a group of families. Each morning the system reads
+company news, picks stocks where the news should move the price, checks every pick against written risk rules, and
+trades a $100,000 Alpaca <b>paper</b> account (no real money). Every decision, rule and email is recorded and shown here.</p>
+
+<h2>Key numbers</h2>
+<div class="grid">
+  <div class="card"><div class="label">Portfolio value</div><div class="num">{{ equity|money }}</div><div class="small muted">started at $100,000.00</div></div>
+  <div class="card"><div class="label">Return since start</div><div class="num {{ 'pos' if ret >= 0 else 'neg' }}">{{ ret|pct }}</div></div>
+  <div class="card"><div class="label">S&amp;P 500 (SPY) over the same days</div><div class="num">{{ spy|pct }}</div></div>
+  <div class="card"><div class="label">Completed trades</div><div class="num">{{ completed }} <span class="muted" style="font-size:16px">of {{ target }}</span></div></div>
+</div>
+
+<h2>Views</h2>
+<div class="grid">
+  <a class="card" href="/karthik"><b>Investment detail</b><div class="small muted">Every trade, every rejected idea, the daily funnel, source trust, running cost, rule changes, emails and a live rule check.</div></a>
+  <a class="card" href="/owner"><b>Owner summary</b><div class="small muted">Value, return against the market, win rate, best and worst trade, and the simulated "hottest stock" portfolio.</div></a>
+  <a class="card" href="/family/{{ family_id }}"><b>Family {{ family_id }}</b><div class="small muted">One family's share of the pilot, in plain English.</div></a>
+  <a class="card" href="/rules"><b>Rules</b><div class="small muted">The rules in force, why each exists, and every change.</div></a>
+  <a class="card" href="/report"><b>Final report</b><div class="small muted">End-of-pilot report (Sat 19 Dec).</div></a>
+</div>
+{% endblock %}

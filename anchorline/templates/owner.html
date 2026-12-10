@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Owner summary{% endblock %}
+{% block content %}
+<h1>Owner summary</h1>
+<div class="grid">
+  <div class="card"><div class="label">Portfolio value</div><div class="num">{{ equity|money }}</div></div>
+  <div class="card"><div class="label">Total return</div><div class="num {{ 'pos' if ret >= 0 else 'neg' }}">{{ ret|pct }}</div><div class="small muted">SPY {{ spy|pct }}</div></div>
+  <div class="card"><div class="label">Completed trades</div><div class="num">{{ n }}</div></div>
+  <div class="card"><div class="label">Win rate (beat SPY)</div><div class="num">{{ ('%.0f%%'|format(wins / n * 100)) if n else '—' }}</div><div class="small muted">{{ wins }} of {{ n }}</div></div>
+  <div class="card"><div class="label">Best trade</div>{% if best %}<a href="/trade/{{ best.id }}"><b>{{ best.ticker }}</b></a> <span class="{{ 'pos' if best.return_pct >= 0 else 'neg' }}">{{ best.return_pct|pct }}</span>{% else %}—{% endif %}</div>
+  <div class="card"><div class="label">Worst trade</div>{% if worst %}<a href="/trade/{{ worst.id }}"><b>{{ worst.ticker }}</b></a> <span class="{{ 'pos' if worst.return_pct >= 0 else 'neg' }}">{{ worst.return_pct|pct }}</span>{% else %}—{% endif %}</div>
+</div>
+
+<h2>Growth of 100</h2>
+{% if chart.labels %}<div class="card"><div class="chart"><canvas id="curve"></canvas></div></div>
+{% else %}<p class="muted">The chart starts after the first trading day closes.</p>{% endif %}
+
+<h2>Mr Anand's "hottest stock" portfolio <span class="badge bad">Simulated – no orders placed</span></h2>
+<p class="lead">"Hottest" means the day's top-ranked news candidate by final score, before any risk rules, bought at the
+open and sold at the close with 100% of this simulated portfolio.</p>
+<div class="grid">
+  <div class="card"><div class="label">Simulated return</div><div class="num {{ 'pos' if shadow_ret >= 0 else 'neg' }}">{{ shadow_ret|pct }}</div></div>
+  <div class="card"><div class="label">Worst peak-to-trough fall</div><div class="num neg">{{ '%.2f%%'|format(shadow_mdd * 100) }}</div></div>
+</div>
+{% if shadow %}
+<div class="scroll" style="margin-top:12px"><table>
+  <tr><th>Day</th><th>Stock</th><th class="r">Open</th><th class="r">Close</th><th class="r">Value start</th><th class="r">Value end</th></tr>
+  {% for s in shadow %}<tr><td>{{ s.date }}</td><td>{{ s.ticker or 'cash' }}</td><td class="r">{{ s.open_price|money }}</td><td class="r">{{ s.close_price|money }}</td><td class="r">{{ s.equity_start|money }}</td><td class="r">{{ s.equity_end|money }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if chart.labels %}
+<script>
+(() => {
+  const C = {{ chart|tojson }};
+  const ds = (label, data, color, dash) => ({label, data, borderColor: color, backgroundColor: color, borderDash: dash || [], spanGaps: true, tension: 0.1});
+  new Chart(document.getElementById("curve"), {type: "line",
+    data: {labels: C.labels, datasets: [ds("Pilot portfolio", C.eq, "#1f4e8c"), ds("S&P 500 (SPY)", C.spy, "#6c757d"),
+      ds("Hottest stock (simulated)", C.shadow, "#d9822b", [6, 4])]},
+    options: {maintainAspectRatio: false, scales: {y: {title: {display: true, text: "value (start = 100)"}}}}});
+})();
+</script>
+{% endif %}
+{% endblock %}

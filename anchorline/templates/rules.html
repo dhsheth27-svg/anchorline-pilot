@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Rules{% endblock %}
+{% block content %}
+<h1>Rules in force</h1>
+<p class="lead">Every limit the system trades under, and why. Karthik can change some of these by email; every change is listed below.</p>
+<div class="scroll"><table>
+  <tr><th>Rule</th><th>Value</th><th>Why</th></tr>
+  {% for r in current %}<tr><td><code>{{ r.name }}</code></td><td><b>{{ r.value }}</b></td><td>{{ r.why or '' }}</td></tr>{% endfor %}
+</table></div>
+
+<h2>Version history</h2>
+{% if history %}
+<div class="scroll"><table>
+  <tr><th>Version</th><th>Effective</th><th>Source</th><th>Changes</th></tr>
+  {% for v in history %}<tr><td>#{{ v.id }}</td><td class="small">{{ v.at|both }}</td><td>{{ v.source }}</td>
+    <td>{% if v.first %}Starting rules{% else %}{% for k, d in v.diff.items() %}<div><code>{{ k }}</code>: {{ d[0] }} → <b>{{ d[1] }}</b></div>{% else %}<span class="muted">no field changed</span>{% endfor %}{% endif %}
+      {% if v.note %}<div class="small muted">{{ v.note }}</div>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="muted">Default rules; no versions stored yet.</p>{% endif %}
+{% endblock %}

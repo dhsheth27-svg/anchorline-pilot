@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Investment detail{% endblock %}
+{% block content %}
+<h1>Investment detail</h1>
+<p class="lead">Everything the system did, with the evidence. Click a trade for its full record.</p>
+
+<h2>Live rule check</h2>
+<div class="scroll"><table>
+  <tr><th>Rule</th><th>Now</th><th>OK?</th></tr>
+  {% for r in compliance %}<tr><td>{{ r.rule }}</td><td>{{ r.value }}</td><td>{{ '✅' if r.ok else '❌' }}</td></tr>{% endfor %}
+</table></div>
+<p class="small muted">From the latest portfolio snapshot. Holding age counts weekdays, entry day = day 1.</p>
+
+<h2>Trades</h2>
+{% if trades %}
+<div class="scroll"><table>
+  <tr><th>Trade</th><th>Ticker</th><th>Status</th><th>Entry</th><th>Exit</th><th class="r">P&amp;L $</th><th class="r">P&amp;L %</th>
+      <th class="r">Days held</th><th>Event</th><th>Reason</th><th>News</th></tr>
+  {% for t in trades %}
+  <tr>
+    <td><a href="/trade/{{ t.id }}">{{ t.id }}</a></td><td><b>{{ t.ticker }}</b></td><td>{{ t.status }}</td>
+    <td class="small">{% if t.entry_at %}{{ t.entry_at|both }}<br>{{ t.entry_price|money }}{% else %}—{% endif %}</td>
+    <td class="small">{% if t.exit_at %}{{ t.exit_at|both }}<br>{{ t.exit_price|money }}{% else %}—{% endif %}</td>
+    <td class="r {{ 'pos' if (t.pnl_usd or 0) > 0 else 'neg' if (t.pnl_usd or 0) < 0 }}">{{ t.pnl_usd|money }}</td>
+    <td class="r {{ 'pos' if (t.return_pct or 0) > 0 else 'neg' if (t.return_pct or 0) < 0 }}">{{ t.return_pct|pct }}</td>
+    <td class="r">{{ t.held or '—' }}</td><td>{{ t.event_type or '—' }}</td>
+    <td><div class="clip" title="{{ t.why or '' }}">{{ t.why or t.headline or '—' }}</div></td>
+    <td>{% if t.url %}<a href="{{ t.url }}" target="_blank" rel="noopener noreferrer">source ↗</a>{% else %}—{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="muted">No trades yet.</p>{% endif %}
+
+<h2>Rejected candidates</h2>
+<p class="small">Show stage:
+  <a href="/karthik#rejected">{{ '<b>all</b>'|safe if not stage else 'all' }}</a>
+  {% for s in stages if s != 'traded' %} · <a href="/karthik?stage={{ s }}#rejected">{% if stage == s %}<b>{{ s }}</b>{% else %}{{ s }}{% endif %}</a>{% endfor %}
+</p>
+<div id="rejected"></div>
+{% if rejected %}
+<div class="scroll"><table>
+  <tr><th>Day</th><th>Ticker</th><th>Event</th><th class="r">Score</th><th>Stopped at</th><th>Why</th><th>News</th></tr>
+  {% for r in rejected %}
+  <tr><td class="small">{{ r.run_date or '—' }}</td><td><b>{{ r.ticker }}</b></td><td>{{ r.event_type or '—' }}</td>
+      <td class="r">{{ '%.2f'|format(r.final_score) if r.final_score is not none else '—' }}</td><td>{{ r.stage or '—' }}</td>
+      <td>{{ r.reject_reason or '—' }}</td>
+      <td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer"><div class="clip">{{ r.headline }}</div></a>{% else %}—{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+<p class="small muted">Newest 500 shown; the full list is in <a href="/export/candidates.csv">candidates.csv</a>.</p>
+{% else %}<p class="muted">No rejected candidates{{ ' at this stage' if stage }}.</p>{% endif %}
+
+<h2>Daily funnel</h2>
+{% if funnels %}
+<div class="card"><div class="chart"><canvas id="funnel"></canvas></div></div>
+<div class="scroll" style="margin-top:12px"><table>
+  <tr><th>Day</th>{% for k in (funnels.values()|first).keys() %}<th class="r">{{ k }}</th>{% endfor %}</tr>
+  {% for d, f in funnels.items() %}<tr><td>{{ d }}</td>{% for v in f.values() %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% else %}<p class="muted">No candidates yet.</p>{% endif %}
+
+<h2>Source trust</h2>
+<p class="small muted">Each news source starts at 0.50 and moves with its trades' results (wins vs SPY).</p>
+<div class="two">
+  <div class="scroll"><table>
+    <tr><th>Source</th><th class="r">Trust</th><th class="r">Wins + prior</th><th class="r">Losses + prior</th></tr>
+    {% for s in trust %}<tr><td>{{ s.name }}</td><td class="r"><b>{{ '%.2f'|format(s.trust) }}</b></td><td class="r">{{ '%.1f'|format(s.alpha) }}</td><td class="r">{{ '%.1f'|format(s.beta) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No sources scored yet.</td></tr>{% endfor %}
+  </table></div>
+  <div class="card">{% if trust_labels %}<div class="chart"><canvas id="trust"></canvas></div>{% else %}<p class="muted">Trust has not changed yet (it moves when a trade closes).</p>{% endif %}</div>
+</div>
+
+<h2>Running cost</h2>
+<div class="scroll"><table>
+  <tr><th>Day (ET)</th><th class="r">AI model calls</th><th class="r">Actual cost (free tier)</th><th class="r">Cost on paid tier</th><th class="r">Hosting</th></tr>
+  {% for d, v in cost.items() %}<tr><td>{{ d }}</td><td class="r">{{ v[0] }}</td><td class="r">{{ v[1]|money }}</td><td class="r">{{ v[2]|money }}</td><td class="r">$0.00</td></tr>{% endfor %}
+  <tr><th>Total</th><th class="r">{{ cost_total[0] }}</th><th class="r">{{ cost_total[1]|money }}</th><th class="r">{{ cost_total[2]|money }}</th><th class="r">$0.00</th></tr>
+</table></div>
+<p class="small muted">Hosting is free: Vercel Hobby plan + Neon free database. Per trade ({{ n_trades }} trades placed):
+  actual {{ (cost_total[1] / n_trades if n_trades else 0)|money }}, on the paid tier {{ (cost_total[2] / n_trades if n_trades else 0)|money }}.</p>
+
+<h2>Rule changes</h2>
+{% if changes %}
+<div class="scroll"><table>
+  <tr><th>When</th><th>Change (before → after)</th><th>How the email was understood</th><th>Version</th></tr>
+  {% for r in changes %}
+  <tr><td class="small">{{ (r.effective_at or r.created_at)|both }}</td>
+      <td>{% for k, v in (r.changes or {}).items() %}<div><code>{{ k }}</code>: {{ v[0]|j }} → <b>{{ v[1]|j }}</b></div>{% endfor %}</td>
+      <td>{{ r.interpretation or '—' }}{% if r.clarifying_question %}<div class="small muted">Asked: {{ r.clarifying_question }}</div>{% endif %}</td>
+      <td class="small">{{ ('#' ~ r.config_version_id ~ ' (' ~ r.source ~ ')') if r.config_version_id else 'not applied' }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="muted">No rule changes yet. See <a href="/rules">Rules</a>.</p>{% endif %}
+
+<h2>Emails received</h2>
+{% if mails %}
+<div class="scroll"><table>
+  <tr><th>From</th><th>Subject</th><th>Received</th><th>Outcome</th><th>Why</th></tr>
+  {% for m in mails %}<tr><td class="small">{{ m.from_addr|mask }}</td><td>{{ m.subject or '—' }}</td><td class="small">{{ m.received_at|both }}</td><td>{{ m.verdict or '—' }}</td><td>{{ m.why or '' }}</td></tr>{% endfor %}
+</table></div>
+<p class="small muted">Senders are partly hidden on this public page; email bodies are never shown.</p>
+{% else %}<p class="muted">No emails received yet.</p>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PALETTE = ["#1f4e8c", "#d9822b", "#2a9d8f", "#9b5de5", "#e63946", "#6c757d", "#43aa8b", "#f4a261"];
+{% if funnels %}
+(() => {
+  const F = {{ funnels|tojson }};
+  const days = Object.keys(F), labels = Object.keys(F[days[0]]);
+  new Chart(document.getElementById("funnel"), {type: "bar",
+    data: {labels, datasets: days.map((d, i) => ({label: d, data: labels.map(k => F[d][k]), backgroundColor: PALETTE[i % PALETTE.length]}))},
+    options: {maintainAspectRatio: false, scales: {y: {beginAtZero: true, title: {display: true, text: "count"}}}}});
+})();
+{% endif %}
+{% if trust_labels %}
+(() => {
+  const S = {{ trust_series|tojson }};
+  new Chart(document.getElementById("trust"), {type: "line",
+    data: {labels: {{ trust_labels|tojson }}, datasets: Object.keys(S).map((s, i) => ({label: s, data: S[s], spanGaps: true,
+      borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length]}))},
+    options: {maintainAspectRatio: false, scales: {y: {min: 0, max: 1, title: {display: true, text: "trust"}}}}});
+})();
+{% endif %}
+</script>
+{% endblock %}

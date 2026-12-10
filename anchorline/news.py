@@ -61,19 +61,13 @@ def _text(s: str) -> str:
 
 # ---------- fetchers ----------
 
-def fetch_alpaca(news_client, since: datetime, limit_pages: int = 10) -> list[dict]:
+def fetch_alpaca(news_client, since: datetime, limit: int = 1000) -> list[dict]:
     from alpaca.data.requests import NewsRequest
 
-    out, token = [], None
-    for _ in range(limit_pages):
-        resp = news_client.get_news(NewsRequest(start=since, limit=50, page_token=token, include_content=False))
-        for n in resp.data.get("news", []):
-            out.append(item(n.source or "alpaca", n.url, n.headline, n.created_at, n.symbols or [], n.summary or "",
-                            provider_id=f"alpaca:{n.id}", kind="press_release" if _is_wire(n.source) else "news"))
-        token = getattr(resp, "next_page_token", None)
-        if not token:
-            break
-    return out
+    resp = news_client.get_news(NewsRequest(start=since, limit=limit, include_content=False))  # client pages itself
+    return [item(n.source or "alpaca", n.url, n.headline, n.created_at, n.symbols or [], n.summary or "",
+                 provider_id=f"alpaca:{n.id}", kind="press_release" if _is_wire(n.source) else "news")
+            for n in resp.data.get("news", [])]
 
 
 def _is_wire(src: str | None) -> bool:
@@ -130,7 +124,7 @@ def fetch_edgar(since: datetime, http: httpx.Client, ua: str) -> list[dict]:
     out = []
     for e in feedparser.parse(r.text).entries:
         m = re.search(r"\((\d{10})\)", e.title)
-        pub = _rss_time({"published_parsed": e.get("updated_parsed")}) if e.get("updated_parsed") else None
+        pub = datetime(*e.updated_parsed[:6], tzinfo=timezone.utc) if e.get("updated_parsed") else None
         if not m or not pub or pub < since or m.group(1) not in ciks:
             continue
         summary = _text(e.get("summary", ""))
