@@ -9,7 +9,9 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ❌ 2. AI key: Gemini (free, already wired) or Claude (decision)
 - ❌ 3. Bot Gmail account and app password
 - ❌ 4. Your alert email in `.env`
-- ❌ 5. Hosting: Vercel (Pro needed for the schedule) + Neon database (decision)
+- ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
+- ✅ 5b. Vercel project `anchorline-pilot` created
+- ❌ 5c. Upgrade Vercel to Pro (you, ~2 min, paid)
 - ❌ 7. Decisions: model, AI cap, family shares, macro dates
 - ❌ 8. UptimeRobot (after deploy)
 
