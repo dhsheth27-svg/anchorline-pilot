@@ -9,11 +9,11 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ 2. Gemini API key works; model `gemini-3.5-flash-lite` available, JSON test call passed
 - ✅ 3. Mailbox connected by Google sign-in (send + read only); bot address = `+anchorline` alias
 - ❌ 3b. Re-do the Google sign-in on 13 Dec (testing-mode access lasts 7 days)
-- ❌ 4. Your alert email in `.env`
+- ✅ 4. Alert email set (your plain Mesa address)
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
 - ❌ 5c. cron-job.org free account to trigger the schedule (after first deploy, ~5 min)
-- ❌ 7. Decisions: model, AI cap, family shares, macro dates
+- ⏳ 7. Decisions: family shares, macro-day sizing, EDGAR contact (proposed 10 Dec, awaiting OK)
 - ❌ 8. UptimeRobot (after deploy)
 
 ## Core build (10–11 Dec)

@@ -96,6 +96,7 @@ class Rules(BaseModel):
     max_holding_days: int = F(3, "Pilot rule: sold within 3 trading days, entry day counted as day 1.", ge=1, le=10)
 
     # --- Brakes ---
+    max_sector_pct: float = F(0.25, "No more than 25% of equity in one sector, so one industry shock cannot sink the book.", gt=0, le=1)
     max_open_positions: int = F(12, "At ~5% each, 12 positions uses at most ~60% of equity and keeps the book reviewable.", ge=0, le=30)
     daily_loss_limit_pct: float = F(0.03, "If equity falls 3% in a day, no new entries for the rest of that day.", gt=0, le=0.5)
     min_price: float = F(5.0, "Stocks under $5 have wide spreads and erratic moves.", ge=0)
