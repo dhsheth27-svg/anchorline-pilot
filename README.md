@@ -19,3 +19,9 @@ cp .env.example .env   # fill in keys
   unique `client_order_id`s. A missed tick only delays work by 5 minutes, and the heartbeat alert emails the builder
   if any job misses its slot.
 - **Database region:** US East, next to Alpaca and Vercel's `iad1` region, to keep order latency low.
+- **AI model: Google Gemini, free tier** (chosen over Claude to keep running cost at $0). The brief suggested
+  Claude; the owner chose the free option. Risk: the free tier limits requests per minute and per day. To stay
+  well inside it, plain code drops irrelevant news before the AI sees it (no ticker, stale, duplicate, price
+  or volume filters), several news items are classified in one request, and calls are spaced out. If the daily
+  limit is still hit, the system behaves as the AI-spending cap requires: it keeps managing exits and sending
+  emails but stops scoring new news, and the report says so.

@@ -6,7 +6,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ Machine check (Python 3.12, git, GitHub login, Railway tool)
 - ✅ Project folder linked to GitHub repo `anchorline-pilot` (private)
 - ✅ 1. Alpaca paper keys: account PA3AP3XRE, $100,000 cash, flat, news feed works
-- ❌ 2. AI key: Gemini (free, already wired) or Claude (decision)
+- ⏳ 2. Gemini API key (free tier, chosen 10 Dec)
 - ❌ 3. Bot Gmail account and app password
 - ❌ 4. Your alert email in `.env`
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
