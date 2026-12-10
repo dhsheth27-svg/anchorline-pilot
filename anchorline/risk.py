@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime
 
 from .config import (
     ATR_SIZE_RANGE, BULLISH_EVENTS, MAX_TARGET_PCT, MIN_ORDER_USD, MIN_STOP_PCT, PLAYBOOK, TYPICAL_ATR_PCT, Rules,

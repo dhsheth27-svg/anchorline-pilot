@@ -256,6 +256,20 @@ translations = Table(
     UniqueConstraint("key", "lang", name="one_translation"),
 )
 
+locks = Table(
+    "locks", md,
+    Column("name", String(40), primary_key=True),
+    Column("holder", String(64)),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+alerts = Table(
+    "alerts", md, _id(),
+    Column("key", String(120), unique=True, nullable=False),  # one alert per problem per day
+    Column("text", Text),
+    _ts(),
+)
+
 trust_history = Table(
     "trust_history", md, _id(),
     Column("source", String(80), nullable=False),

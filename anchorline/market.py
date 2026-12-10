@@ -16,17 +16,18 @@ from .db import ticker_meta
 
 
 def snapshot(data, ticker: str, news_time: datetime, prev_close_time: datetime,
-             session_open: datetime | None = None) -> dict:
-    """Everything the filters need, as plain numbers. Raises on missing data (caller rejects the candidate)."""
+             session_open: datetime | None = None, as_of: datetime | None = None) -> dict:
+    """Everything the filters need, as plain numbers. Raises on missing data (caller rejects the candidate).
+    as_of replays a past moment (dry run): prices are the first trade/quote at or after it, from history."""
     from alpaca.data.enums import DataFeed
-    from alpaca.data.requests import StockBarsRequest, StockLatestQuoteRequest, StockLatestTradeRequest
+    from alpaca.data.requests import (StockBarsRequest, StockLatestQuoteRequest, StockLatestTradeRequest,
+                                      StockQuotesRequest)
     from alpaca.data.timeframe import TimeFrame
 
-    now = datetime.now(timezone.utc)
+    now = as_of or datetime.now(timezone.utc)
     bars = data.get_stock_bars(StockBarsRequest(symbol_or_symbols=ticker, timeframe=TimeFrame.Day,
-                                                start=now - timedelta(days=45), end=now - timedelta(minutes=16)))
-    days = bars.data.get(ticker, [])
-    days = [b for b in days if b.timestamp < prev_close_time + timedelta(hours=1)]  # completed sessions only
+                                                start=now - timedelta(days=45), end=min(now, datetime.now(timezone.utc) - timedelta(minutes=16))))
+    days = [b for b in bars.data.get(ticker, []) if b.timestamp < prev_close_time]  # completed sessions only
     if len(days) < 15:
         raise ValueError(f"only {len(days)} daily bars")
     days = days[-21:]
@@ -35,25 +36,34 @@ def snapshot(data, ticker: str, news_time: datetime, prev_close_time: datetime,
     atr = sum(trs[-14:]) / len(trs[-14:])
     avg_vol = sum(b.volume for b in days[-20:]) / len(days[-20:])
 
-    trade = data.get_stock_latest_trade(StockLatestTradeRequest(symbol_or_symbols=ticker, feed=DataFeed.IEX))[ticker]
-    quote = data.get_stock_latest_quote(StockLatestQuoteRequest(symbol_or_symbols=ticker, feed=DataFeed.IEX))[ticker]
-    price = float(trade.price)
-    bid, ask = float(quote.bid_price or 0), float(quote.ask_price or 0)
+    if as_of:
+        mins = data.get_stock_bars(StockBarsRequest(symbol_or_symbols=ticker, timeframe=TimeFrame.Minute, start=as_of,
+                                                    end=as_of + timedelta(minutes=30), limit=1)).data.get(ticker, [])
+        if not mins:
+            raise ValueError("no trades at the replay time")
+        price, price_time = float(mins[0].open), mins[0].timestamp
+        qs = data.get_stock_quotes(StockQuotesRequest(symbol_or_symbols=ticker, start=mins[0].timestamp,
+                                                      limit=1)).data.get(ticker, [])
+        bid, ask = (float(qs[0].bid_price or 0), float(qs[0].ask_price or 0)) if qs else (0.0, 0.0)
+    else:
+        trade = data.get_stock_latest_trade(StockLatestTradeRequest(symbol_or_symbols=ticker, feed=DataFeed.IEX))[ticker]
+        quote = data.get_stock_latest_quote(StockLatestQuoteRequest(symbol_or_symbols=ticker, feed=DataFeed.IEX))[ticker]
+        price, price_time = float(trade.price), trade.timestamp
+        bid, ask = float(quote.bid_price or 0), float(quote.ask_price or 0)
     spread = (ask - bid) / ((ask + bid) / 2) if bid > 0 and ask > 0 and ask >= bid else None
 
     # Move already made: since the previous close for pre-market news, since the news for intraday news.
     ref, ref_label = prev_close, "previous close"
     if session_open and news_time >= session_open:
-        mins = data.get_stock_bars(StockBarsRequest(symbol_or_symbols=ticker, timeframe=TimeFrame.Minute,
-                                                    start=news_time, end=news_time + timedelta(minutes=30),
-                                                    feed=DataFeed.IEX)).data.get(ticker, [])
-        if mins:
-            ref, ref_label = float(mins[0].open), "price at news time"
+        m = data.get_stock_bars(StockBarsRequest(symbol_or_symbols=ticker, timeframe=TimeFrame.Minute, start=news_time,
+                                                 end=news_time + timedelta(minutes=30), feed=DataFeed.IEX,
+                                                 limit=1)).data.get(ticker, [])
+        if m:
+            ref, ref_label = float(m[0].open), "price at news time"
     return dict(price=round(price, 4), prev_close=round(prev_close, 4), avg_volume=round(avg_vol),
                 avg_dollar_volume=round(avg_vol * prev_close), atr=round(atr, 4), atr_pct=round(atr / prev_close, 4),
                 premove_pct=round(price / ref - 1, 4), premove_ref=ref_label, bid=bid, ask=ask,
-                spread_pct=round(spread, 4) if spread is not None else None,
-                price_time=trade.timestamp.isoformat())
+                spread_pct=round(spread, 4) if spread is not None else None, price_time=price_time.isoformat())
 
 
 def tradable_symbols(trading_client) -> set[str]:

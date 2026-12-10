@@ -43,7 +43,9 @@ class Settings(BaseModel):
     database_url: str = "sqlite:///anchorline.db"
     dry_run: bool = True  # safe default: nothing is ordered unless DRY_RUN=false is set explicitly
     gmail_address: str = ""
-    gmail_app_password: str = ""
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_refresh_token: str = ""
     # The only address the bot answers to: a "+anchorline" alias of the Gmail login. Mail to any other
     # address in that inbox is personal and is never read, stored or sent to the AI.
     bot_email: str = ""
@@ -54,6 +56,7 @@ class Settings(BaseModel):
     test_allowlist: list[str] = []
     dashboard_url: str = "http://localhost:8000"
     sec_user_agent: str = ""
+    tick_secret: str = ""  # the scheduler must send this; without it /api/tick does nothing
     # ET dates on which every position is closed by the exit job (pilot end; plus the 11 Dec test session)
     flatten_dates: list[str] = ["2026-12-18"]
 
@@ -68,7 +71,9 @@ class Settings(BaseModel):
             database_url=e("DATABASE_URL") or cls.model_fields["database_url"].default,
             dry_run=_bool("DRY_RUN", True),
             gmail_address=e("GMAIL_ADDRESS", ""),
-            gmail_app_password=e("GMAIL_APP_PASSWORD", ""),
+            google_client_id=e("GOOGLE_CLIENT_ID", ""),
+            google_client_secret=e("GOOGLE_CLIENT_SECRET", ""),
+            google_refresh_token=e("GOOGLE_REFRESH_TOKEN", ""),
             bot_email=(e("BOT_EMAIL") or bot_alias(e("GMAIL_ADDRESS", ""))).lower(),
             karthik_email=(e("KARTHIK_EMAIL") or "squad_1@pg27.mesaschool.co").lower(),
             report_to=e("REPORT_TO") or "squad_1@pg27.mesaschool.co",
@@ -76,6 +81,7 @@ class Settings(BaseModel):
             test_allowlist=[a.strip().lower() for a in e("TEST_ALLOWLIST", "").split(",") if a.strip()],
             dashboard_url=e("DASHBOARD_URL") or "http://localhost:8000",
             sec_user_agent=e("SEC_USER_AGENT", ""),
+            tick_secret=e("TICK_SECRET", ""),
             flatten_dates=[d.strip() for d in (e("FLATTEN_DATES") or "2026-12-18").split(",") if d.strip()],
         )
 
