@@ -11,7 +11,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ❌ 4. Your alert email in `.env`
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
-- ❌ 5c. Upgrade Vercel to Pro (you, ~2 min, paid)
+- ❌ 5c. cron-job.org free account to trigger the schedule (after first deploy, ~5 min)
 - ❌ 7. Decisions: model, AI cap, family shares, macro dates
 - ❌ 8. UptimeRobot (after deploy)
 
