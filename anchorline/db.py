@@ -45,9 +45,14 @@ news_items = Table(
     Column("tickers", JSON, nullable=False),
     Column("excerpt", Text),
     Column("dedup_hash", String(64), unique=True, nullable=False),
+    Column("story_hash", String(64), index=True),  # same story across sources
     Column("url_ok", Boolean),  # None = not checked yet
     Column("url_checked_at", DateTime(timezone=True)),
     Column("classified", Boolean, default=False, nullable=False),
+    Column("kind", String(16)),  # news / press_release / filing
+    Column("snapshot", Text),  # private copy of the article text, audit only, never shown publicly
+    Column("archive_url", Text),  # archive.org copy, requested once the item backs a trade
+    Column("archive_tries", Integer, default=0, nullable=False),
     _ts("fetched_at"),
 )
 
@@ -69,7 +74,15 @@ candidates = Table(
     Column("final_score", Float),
     Column("market", JSON),  # price, avg volume, pre-move, spread at decision time
     Column("status", String(16), nullable=False),  # approved / rejected / dry_run
+    Column("stage", String(24)),  # where it stopped: classify / score / market / devil / risk / traded
     Column("reject_reason", Text),
+    Column("run_date", String(10)),  # ET trading date of the decision
+    Column("source", String(80)),
+    Column("corroboration", JSON),  # independent sources carrying the story
+    Column("sector", String(40)),
+    Column("devil", JSON),  # devil's-advocate output
+    Column("checklist", JSON),  # every risk rule with its actual value
+    Column("sizing", JSON),
     Column("size_usd", Float),
     Column("trade_id", String(40)),
     _ts(),
@@ -95,6 +108,13 @@ trades = Table(
     Column("spy_return_pct", Float),
     Column("win", Boolean),
     Column("reason", JSON, nullable=False),  # the full written reason (hard rule 6)
+    Column("news_id", Integer),
+    Column("source", String(80)),
+    Column("event_type", String(40)),
+    Column("sector", String(40)),
+    Column("spy_entry", Float),
+    Column("spy_exit", Float),
+    Column("post_mortem", Text),
     _ts(),
 )
 
@@ -205,6 +225,35 @@ run_log = Table(
     Column("ended_at", DateTime(timezone=True)),
     Column("status", String(12)),  # running / ok / error / skipped
     Column("detail", Text),
+)
+
+shadow_portfolio = Table(
+    "shadow_portfolio", md, _id(),
+    Column("date", String(10), unique=True, nullable=False),  # ET date
+    Column("ticker", String(12)),
+    Column("candidate_id", Integer),
+    Column("open_price", Float),
+    Column("close_price", Float),
+    Column("equity_start", Float, nullable=False),
+    Column("equity_end", Float),
+)
+
+ticker_meta = Table(
+    "ticker_meta", md,
+    Column("ticker", String(12), primary_key=True),
+    Column("cik", String(12)),
+    Column("name", Text),
+    Column("sic", String(8)),
+    Column("sector", String(40)),
+    Column("updated_at", DateTime(timezone=True), default=now_utc),
+)
+
+translations = Table(
+    "translations", md, _id(),
+    Column("key", String(64), nullable=False),  # hash of the English text
+    Column("lang", String(8), nullable=False),
+    Column("text", Text, nullable=False),
+    UniqueConstraint("key", "lang", name="one_translation"),
 )
 
 trust_history = Table(

@@ -54,6 +54,8 @@ class Settings(BaseModel):
     test_allowlist: list[str] = []
     dashboard_url: str = "http://localhost:8000"
     sec_user_agent: str = ""
+    # ET dates on which every position is closed by the exit job (pilot end; plus the 11 Dec test session)
+    flatten_dates: list[str] = ["2026-12-18"]
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -74,6 +76,7 @@ class Settings(BaseModel):
             test_allowlist=[a.strip().lower() for a in e("TEST_ALLOWLIST", "").split(",") if a.strip()],
             dashboard_url=e("DASHBOARD_URL") or "http://localhost:8000",
             sec_user_agent=e("SEC_USER_AGENT", ""),
+            flatten_dates=[d.strip() for d in (e("FLATTEN_DATES") or "2026-12-18").split(",") if d.strip()],
         )
 
 
@@ -104,7 +107,7 @@ class Rules(BaseModel):
     min_avg_dollar_volume: float = F(10_000_000, "Average daily dollar volume; our order must be a tiny fraction of the day's trading.", ge=0)
     max_premove_pct: float = F(0.08, "If the stock already moved more than 8% since the news, the move is priced in.", gt=0, le=1)
     max_spread_pct: float = F(0.01, "Skip if bid/ask spread is above 1% of price (free IEX quotes, so this is loose on purpose).", gt=0, le=0.2)
-    stop_loss_pct: float = F(0.04, "Each entry carries a stop 4% below entry: a wrong call costs at most ~0.2% of the portfolio.", gt=0, le=0.5)
+    max_stop_pct: float = F(0.08, "Stops sit at a multiple of the stock's ATR (playbook), never wider than 8%: at a 5% position that caps the loss at ~0.4% of the portfolio.", gt=0, le=0.5)
     take_profit_min_pct: float = F(0.03, "Take-profit sits at the expected move, but never closer than 3%.", gt=0, le=1)
     limit_buffer_pct: float = F(0.003, "Buy limit = ask + 0.3%: marketable, but never a blind market order at the open.", ge=0, le=0.05)
 
@@ -184,3 +187,27 @@ MACRO_DAYS = {
 
 def macro_day_factor(day_iso: str) -> float:
     return MACRO_DAYS.get(day_iso, (1.0, ""))[0]
+
+# Event playbook: each bullish event type's holding period and exits, sized off ATR (average true range,
+# the stock's typical daily move). Stop = stop_atr x ATR, target = target_atr x ATR (each clamped below).
+PLAYBOOK = {
+    "earnings_beat": dict(hold=3, stop_atr=2.0, target_atr=3.0,
+                          why="Post-earnings drift: prices keep moving toward a surprise for days, so hold the full 3 days."),
+    "guidance_raise": dict(hold=3, stop_atr=2.0, target_atr=3.0,
+                           why="A raised outlook gets re-priced gradually as analysts update models; hold 3 days."),
+    "fda_approval": dict(hold=1, stop_atr=1.5, target_atr=2.5,
+                         why="Binary news, priced almost fully on day 1; take it and get out the same day."),
+    "m_and_a_target": dict(hold=2, stop_atr=1.0, target_atr=1.0,
+                           why="Upside is capped at the deal price, so the target is tight and the stop tighter."),
+    "contract_win": dict(hold=2, stop_atr=1.5, target_atr=2.5,
+                         why="Material contracts re-rate quickly but fade once the headline is old; 2 days."),
+    "buyback": dict(hold=3, stop_atr=2.0, target_atr=2.5,
+                    why="Buybacks support the price slowly as the company buys; give it the full window."),
+    "analyst_upgrade": dict(hold=1, stop_atr=1.5, target_atr=2.0,
+                            why="Upgrade effects are mostly same-day and fade within a day or two; 1 day."),
+}
+MIN_STOP_PCT = 0.02  # a stop tighter than 2% gets hit by ordinary noise
+MAX_TARGET_PCT = 0.15
+TYPICAL_ATR_PCT = 0.025  # a "normal" stock moves ~2.5% a day; sizing scales inversely to ATR around this
+ATR_SIZE_RANGE = (0.6, 1.3)
+MIN_ORDER_USD = 1_000  # below this a trade is not worth its spread
