@@ -5,40 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Anchorline pilot{% endblock %} · Anchorline</title>
 <style>
-  :root { --ink:#1c2430; --muted:#5d6878; --line:#e3e7ee; --bg:#f7f8fa; --accent:#1f4e8c; --good:#1a7f45; --bad:#b42318; }
+  :root { --bg:#050f13; --panel:#0a1a20; --panel2:#0d222a; --line:#163039; --ink:#d6e3e7; --muted:#6c8790;
+          --accent:#5ad7e6; --good:#38e08a; --bad:#ff5d5d; --warn:#f2b45a;
+          --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:#fff; border-bottom:1px solid var(--line); }
-  .wrap { max-width:1200px; margin:0 auto; padding:0 20px; }
-  nav { display:flex; gap:18px; align-items:center; height:52px; flex-wrap:wrap; }
-  nav a { color:var(--muted); text-decoration:none; font-weight:500; }
-  nav a.brand { color:var(--ink); font-weight:700; margin-right:12px; }
+  body { margin:0; font:14px/1.55 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; color:var(--ink);
+         background: radial-gradient(1200px 600px at 70% -10%, #0f2f38 0%, transparent 60%), var(--bg); min-height:100vh; }
+  header { background:rgba(5,15,19,.85); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .wrap { max-width:1240px; margin:0 auto; padding:0 24px; }
+  nav { display:flex; gap:22px; align-items:center; height:56px; flex-wrap:wrap; font:12px var(--mono); letter-spacing:.12em; text-transform:uppercase; }
+  nav a { color:var(--muted); text-decoration:none; }
+  nav a.brand { color:var(--ink); font-weight:700; margin-right:16px; letter-spacing:.06em; font-size:15px; text-transform:none; }
+  nav a.brand::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good);
+                        box-shadow:0 0 10px var(--good); margin-right:10px; vertical-align:middle; }
   nav a:hover { color:var(--accent); }
-  .status { font-size:13px; padding:6px 0; color:var(--muted); border-top:1px solid var(--line); }
-  .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
-  .badge.bad { background:#fde8e6; color:var(--bad); } .badge.ok { background:#e5f4ea; color:var(--good); }
-  main { padding:24px 0 48px; }
-  h1 { font-size:26px; margin:0 0 6px; } h2 { font-size:19px; margin:32px 0 10px; } h3 { font-size:15px; margin:16px 0 6px; }
-  .lead { color:var(--muted); max-width:780px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  .status { font:11.5px var(--mono); padding:7px 0; color:var(--muted); border-top:1px solid var(--line); letter-spacing:.03em; }
+  .status b { color:var(--ink); font-weight:500; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:3px; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; margin-left:6px; }
+  .badge.bad { background:rgba(255,93,93,.12); color:var(--bad); border:1px solid rgba(255,93,93,.35); }
+  .badge.ok { background:rgba(56,224,138,.1); color:var(--good); border:1px solid rgba(56,224,138,.3); }
+  main { padding:32px 0 56px; }
+  h1 { font-size:30px; font-weight:600; letter-spacing:-.01em; margin:0 0 8px; }
+  h2 { font:12px var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--accent); margin:40px 0 12px; font-weight:500; }
+  h3 { font:11.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:4px 0 10px; font-weight:500; }
+  .lead { color:var(--muted); max-width:800px; }
+  .card { background:linear-gradient(180deg, var(--panel2), var(--panel)); border:1px solid var(--line); border-radius:6px; padding:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
   .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   @media (max-width:800px) { .two { grid-template-columns:1fr; } }
-  .num { font-size:24px; font-weight:700; } .label { color:var(--muted); font-size:13px; }
-  .scroll { overflow-x:auto; background:#fff; border:1px solid var(--line); border-radius:8px; }
-  table { border-collapse:collapse; width:100%; font-size:13.5px; }
-  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { background:#f1f3f7; font-weight:600; white-space:nowrap; }
+  .num { font:600 28px var(--mono); letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-top:4px; }
+  .label { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .scroll { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  table { border-collapse:collapse; width:100%; font:12.5px var(--mono); font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tbody tr:hover td, table tr:hover td { background:rgba(90,215,230,.04); }
+  th { color:var(--muted); font-weight:500; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; background:var(--panel2); }
   td.r, th.r { text-align:right; white-space:nowrap; }
   .pos { color:var(--good); } .neg { color:var(--bad); }
-  .muted { color:var(--muted); } .small { font-size:12.5px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
   td a[href^='/trade/'] { white-space:nowrap; }
-  .clip { max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  a { color:var(--accent); } a.card { text-decoration:none; color:inherit; } a.card:hover { border-color:var(--accent); }
-  blockquote { margin:8px 0; padding:8px 14px; border-left:3px solid var(--accent); background:#fff; }
-  pre.body { white-space:pre-wrap; background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; font:14px/1.5 inherit; }
-  footer { color:var(--muted); font-size:12.5px; padding:20px 0 40px; border-top:1px solid var(--line); }
+  .clip { max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:-apple-system, "Segoe UI", sans-serif; }
+  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+  a.card { color:inherit; transition:border-color .15s; } a.card:hover { border-color:var(--accent); text-decoration:none; }
+  a.card b { font:12px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  blockquote { margin:10px 0; padding:10px 16px; border-left:2px solid var(--accent); background:var(--panel2); }
+  code { font-family:var(--mono); color:var(--accent); }
+  pre.body { white-space:pre-wrap; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px; font:13px/1.6 var(--mono); }
+  footer { color:var(--muted); font:11.5px/1.7 var(--mono); padding:22px 0 44px; border-top:1px solid var(--line); }
   .chart { position:relative; height:320px; }
+  input, select { background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:4px 8px; font:12px var(--mono); }
 </style>
 </head>
 <body>
@@ -77,6 +93,16 @@
   Data downloads: <a href="/export/trades.csv">trades.csv</a> · <a href="/export/candidates.csv">candidates.csv</a> · <a href="/export/emails.csv">emails.csv</a>
 </div></footer>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // terminal look for every chart on the site
+  Chart.defaults.color = "#6c8790";
+  Chart.defaults.borderColor = "rgba(22,48,57,.9)";
+  Chart.defaults.font.family = 'ui-monospace, "SF Mono", Menlo, monospace';
+  Chart.defaults.font.size = 11;
+  Chart.defaults.plugins.legend.labels.boxWidth = 10;
+  Chart.defaults.elements.line.borderWidth = 1.6;
+  Chart.defaults.elements.point.radius = 0;
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

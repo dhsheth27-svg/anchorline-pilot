@@ -45,7 +45,7 @@
 {% if c and c.checklist %}
 <div class="scroll"><table>
   <tr><th>Rule</th><th>Actual</th><th>Limit</th><th>OK?</th></tr>
-  {% for r in c.checklist %}<tr><td>{{ r.rule }}</td><td>{{ r.value|j }}</td><td>{{ r.limit|j }}</td><td>{{ '✅' if r.ok else '❌' }}</td></tr>{% endfor %}
+  {% for r in c.checklist %}<tr><td>{{ r.rule }}</td><td>{{ r.value|j }}</td><td>{{ r.limit|j }}</td><td>{% if r.ok %}<span class="pos">● PASS</span>{% else %}<span class="neg">● FAIL</span>{% endif %}</td></tr>{% endfor %}
 </table></div>
 {% else %}<p class="muted">No checklist recorded.</p>{% endif %}
 
@@ -82,11 +82,11 @@
 {% if chart %}
 <script>
 (() => {
-  const C = {{ chart|tojson }}, colors = {News: "#d9822b", Entry: "#1a7f45", Exit: "#b42318"};
+  const C = {{ chart|tojson }}, colors = {News: "#f2b45a", Entry: "#38e08a", Exit: "#ff5d5d"};
   const marks = C.markers.map(m => ({label: m.label, type: "line", showLine: false, pointRadius: 7, pointStyle: "triangle",
     borderColor: colors[m.label], backgroundColor: colors[m.label], data: C.labels.map((_, i) => i === m.i ? m.y : null)}));
   new Chart(document.getElementById("price"), {type: "line",
-    data: {labels: C.labels, datasets: [{label: "{{ t.ticker }}", data: C.closes, borderColor: "#1f4e8c", pointRadius: 0, borderWidth: 1.5}, ...marks]},
+    data: {labels: C.labels, datasets: [{label: "{{ t.ticker }}", data: C.closes, borderColor: "#5ad7e6", backgroundColor: "rgba(90,215,230,.08)", fill: true, pointRadius: 0, borderWidth: 1.5}, ...marks]},
     options: {maintainAspectRatio: false, scales: {x: {ticks: {maxTicksLimit: 10}}}, plugins: {tooltip: {mode: "index", intersect: false}}}});
 })();
 </script>

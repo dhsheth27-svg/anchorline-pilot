@@ -7,7 +7,7 @@
 <h2>Live rule check</h2>
 <div class="scroll"><table>
   <tr><th>Rule</th><th>Now</th><th>OK?</th></tr>
-  {% for r in compliance %}<tr><td>{{ r.rule }}</td><td>{{ r.value }}</td><td>{{ '✅' if r.ok else '❌' }}</td></tr>{% endfor %}
+  {% for r in compliance %}<tr><td>{{ r.rule }}</td><td>{{ r.value }}</td><td>{% if r.ok %}<span class="pos">● PASS</span>{% else %}<span class="neg">● FAIL</span>{% endif %}</td></tr>{% endfor %}
 </table></div>
 <p class="small muted">From the latest portfolio snapshot. Holding age counts weekdays, entry day = day 1.</p>
 
@@ -104,7 +104,7 @@
 
 {% block scripts %}
 <script>
-const PALETTE = ["#1f4e8c", "#d9822b", "#2a9d8f", "#9b5de5", "#e63946", "#6c757d", "#43aa8b", "#f4a261"];
+const PALETTE = ["#5ad7e6", "#38e08a", "#f2b45a", "#b18cff", "#ff5d5d", "#6c8790", "#2fb7a3", "#ff9f6b"];
 {% if funnels %}
 (() => {
   const F = {{ funnels|tojson }};

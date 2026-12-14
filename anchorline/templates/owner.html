@@ -37,8 +37,8 @@ open and sold at the close with 100% of this simulated portfolio.</p>
   const C = {{ chart|tojson }};
   const ds = (label, data, color, dash) => ({label, data, borderColor: color, backgroundColor: color, borderDash: dash || [], spanGaps: true, tension: 0.1});
   new Chart(document.getElementById("curve"), {type: "line",
-    data: {labels: C.labels, datasets: [ds("Pilot portfolio", C.eq, "#1f4e8c"), ds("S&P 500 (SPY)", C.spy, "#6c757d"),
-      ds("Hottest stock (simulated)", C.shadow, "#d9822b", [6, 4])]},
+    data: {labels: C.labels, datasets: [ds("Pilot portfolio", C.eq, "#5ad7e6"), ds("S&P 500 (SPY)", C.spy, "#6c8790"),
+      ds("Hottest stock (simulated)", C.shadow, "#f2b45a", [6, 4])]},
     options: {maintainAspectRatio: false, scales: {y: {title: {display: true, text: "value (start = 100)"}}}}});
 })();
 </script>
