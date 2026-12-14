@@ -12,7 +12,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ 4. Alert email set (your plain Mesa address)
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
-- ❌ 5c. cron-job.org free account to trigger the schedule (after first deploy, ~5 min)
+- ✅ 5c. cron-job.org triggers /api/tick every 5 min (since Mon 14 Dec 15:40 ET)
 - ✅ 7. Decisions: family shares (Family 7 shown), macro-day sizing, EDGAR contact — in config, tested
 - ❌ 8. UptimeRobot (after deploy)
 
@@ -38,4 +38,5 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ⏳ Tests (54 passing), link test, email tests · ❌ README · ❌ Account reset to $100k · ❌ Final checklist
 
 
-Live dashboard: https://anchorline-pilot-green.vercel.app (dry-run mode, reports go to own address until 13 Dec)
+Live dashboard: https://anchorline-pilot-green.vercel.app — LIVE paper trading since Mon 14 Dec 15:45 ET; reports to squad_1@
+- ❌ URGENT: Google sign-in (testing mode) expires ~17 Dec; redo it before then or reports and replies stop

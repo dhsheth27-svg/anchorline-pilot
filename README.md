@@ -49,3 +49,9 @@ cp .env.example .env   # fill in keys
   witching (90%). No CPI (released 10 Dec) and no FOMC meeting (8–9 Dec) fall in the test week.
 - **SEC EDGAR contact:** EDGAR requires automated readers to name a contact email, so requests carry
   "Anchorline Pilot <bot address>" (agreed 10 Dec).
+
+### Pilot start (assumption log)
+- The scheduler was not connected until Mon 14 Dec 15:40 ET, after the entry window closed, so the system placed no
+  trades on Monday. Live paper trading (orders on, reports to Karthik's address) began Mon 14 Dec 15:45 ET.
+  Trading days for entries: 15, 16, 17 Dec and Fri 18 Dec before 11:00 ET. The pace rule lowers the score bar
+  automatically when the trade count falls behind the 20-trade target.
