@@ -8,7 +8,7 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 - ✅ 1. Alpaca paper keys: account PA3AP3XRE, $100,000 cash, flat, news feed works
 - ✅ 2. Gemini API key works; model `gemini-3.5-flash-lite` available, JSON test call passed
 - ✅ 3. Mailbox connected by Google sign-in (send + read only); bot address = `+anchorline` alias
-- ❌ 3b. Re-do the Google sign-in on 13 Dec (testing-mode access lasts 7 days)
+- ✅ 3b. Google sign-in renewed 14 Dec (scripts/google_signin.py)
 - ✅ 4. Alert email set (your plain Mesa address)
 - ✅ 5a. Neon database `anchorline-pilot` (US East), 15 tables created
 - ✅ 5b. Vercel project `anchorline-pilot` created
@@ -39,4 +39,4 @@ Legend: ✅ done · ⏳ in progress · ❌ not started
 
 
 Live dashboard: https://anchorline-pilot-green.vercel.app — LIVE paper trading since Mon 14 Dec 15:45 ET; reports to squad_1@
-- ❌ URGENT: Google sign-in (testing mode) expires ~17 Dec; redo it before then or reports and replies stop
+- ✅ Google sign-in renewed Mon 14 Dec (ET); valid until ~21 Dec, past the 19 Dec final report
