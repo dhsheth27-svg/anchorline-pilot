@@ -13,7 +13,7 @@
 
 <h2>Trades</h2>
 {% if trades %}
-<div class="scroll"><table>
+<div class="scroll"><table data-chips="2">
   <tr><th>Trade</th><th>Ticker</th><th>Status</th><th>Entry</th><th>Exit</th><th class="r">P&amp;L $</th><th class="r">P&amp;L %</th>
       <th class="r">Days held</th><th>Event</th><th>Reason</th><th>News</th></tr>
   {% for t in trades %}
@@ -32,13 +32,10 @@
 {% else %}<p class="muted">No trades yet.</p>{% endif %}
 
 <h2>Rejected candidates</h2>
-<p class="small">Show stage:
-  <a href="/karthik#rejected">{{ '<b>all</b>'|safe if not stage else 'all' }}</a>
-  {% for s in stages if s != 'traded' %} · <a href="/karthik?stage={{ s }}#rejected">{% if stage == s %}<b>{{ s }}</b>{% else %}{{ s }}{% endif %}</a>{% endfor %}
-</p>
+<p class="small muted">Every idea the system looked at and turned down, with the step where it stopped. Tap a chip to filter by step.</p>
 <div id="rejected"></div>
 {% if rejected %}
-<div class="scroll"><table>
+<div class="scroll"><table data-chips="4">
   <tr><th>Day</th><th>Ticker</th><th>Event</th><th class="r">Score</th><th>Stopped at</th><th>Why</th><th>News</th></tr>
   {% for r in rejected %}
   <tr><td class="small">{{ r.run_date or '—' }}</td><td><b>{{ r.ticker }}</b></td><td>{{ r.event_type or '—' }}</td>
@@ -52,6 +49,7 @@
 
 <h2>Daily funnel</h2>
 {% if funnels %}
+<div class="toolbar" id="funnel-days">{% for d in funnels %}<button class="chip{{ ' on' if loop.last }}" data-key="{{ d }}">{{ d }}</button>{% endfor %}</div>
 <div class="card"><div class="chart"><canvas id="funnel"></canvas></div></div>
 <div class="scroll" style="margin-top:12px"><table>
   <tr><th>Day</th>{% for k in (funnels.values()|first).keys() %}<th class="r">{{ k }}</th>{% endfor %}</tr>
@@ -104,14 +102,17 @@
 
 {% block scripts %}
 <script>
-const PALETTE = ["#5ad7e6", "#38e08a", "#f2b45a", "#b18cff", "#ff5d5d", "#6c8790", "#2fb7a3", "#ff9f6b"];
 {% if funnels %}
 (() => {
   const F = {{ funnels|tojson }};
-  const days = Object.keys(F), labels = Object.keys(F[days[0]]);
-  new Chart(document.getElementById("funnel"), {type: "bar",
-    data: {labels, datasets: days.map((d, i) => ({label: d, data: labels.map(k => F[d][k]), backgroundColor: PALETTE[i % PALETTE.length]}))},
-    options: {maintainAspectRatio: false, scales: {y: {beginAtZero: true, title: {display: true, text: "count"}}}}});
+  const days = Object.keys(F), last = days[days.length - 1], labels = Object.keys(F[last]);
+  const shades = labels.map((_, i) => `rgba(229,56,59,${1 - i * 0.11})`);
+  const ch = new Chart(document.getElementById("funnel"), {type: "bar",
+    data: {labels, datasets: [{label: last, data: labels.map(k => F[last][k]), backgroundColor: shades}]},
+    options: {indexAxis: "y", maintainAspectRatio: false, plugins: {legend: {display: false}},
+              scales: {x: {beginAtZero: true, grid: {display: false}}, y: {grid: {display: false}}}}});
+  chipSwitch(document.getElementById("funnel-days"), d => {
+    ch.data.datasets[0].data = labels.map(k => F[d][k]); ch.data.datasets[0].label = d; ch.update(); });
 })();
 {% endif %}
 {% if trust_labels %}

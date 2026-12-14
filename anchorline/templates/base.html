@@ -2,84 +2,126 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>{% block title %}Anchorline pilot{% endblock %} · Anchorline</title>
 <style>
-  :root { --bg:#050f13; --panel:#0a1a20; --panel2:#0d222a; --line:#163039; --ink:#d6e3e7; --muted:#6c8790;
-          --accent:#5ad7e6; --good:#38e08a; --bad:#ff5d5d; --warn:#f2b45a;
-          --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.55 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; color:var(--ink);
-         background: radial-gradient(1200px 600px at 70% -10%, #0f2f38 0%, transparent 60%), var(--bg); min-height:100vh; }
-  header { background:rgba(5,15,19,.85); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
-  .wrap { max-width:1240px; margin:0 auto; padding:0 24px; }
-  nav { display:flex; gap:22px; align-items:center; height:56px; flex-wrap:wrap; font:12px var(--mono); letter-spacing:.12em; text-transform:uppercase; }
-  nav a { color:var(--muted); text-decoration:none; }
-  nav a.brand { color:var(--ink); font-weight:700; margin-right:16px; letter-spacing:.06em; font-size:15px; text-transform:none; }
-  nav a.brand::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--good);
-                        box-shadow:0 0 10px var(--good); margin-right:10px; vertical-align:middle; }
-  nav a:hover { color:var(--accent); }
-  .status { font:11.5px var(--mono); padding:7px 0; color:var(--muted); border-top:1px solid var(--line); letter-spacing:.03em; }
-  .status b { color:var(--ink); font-weight:500; }
-  .badge { display:inline-block; padding:1px 8px; border-radius:3px; font:11px var(--mono); letter-spacing:.08em; text-transform:uppercase; margin-left:6px; }
-  .badge.bad { background:rgba(255,93,93,.12); color:var(--bad); border:1px solid rgba(255,93,93,.35); }
-  .badge.ok { background:rgba(56,224,138,.1); color:var(--good); border:1px solid rgba(56,224,138,.3); }
-  main { padding:32px 0 56px; }
-  h1 { font-size:30px; font-weight:600; letter-spacing:-.01em; margin:0 0 8px; }
-  h2 { font:12px var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--accent); margin:40px 0 12px; font-weight:500; }
-  h3 { font:11.5px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:4px 0 10px; font-weight:500; }
-  .lead { color:var(--muted); max-width:800px; }
-  .card { background:linear-gradient(180deg, var(--panel2), var(--panel)); border:1px solid var(--line); border-radius:6px; padding:18px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
-  .two { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  @media (max-width:800px) { .two { grid-template-columns:1fr; } }
-  .num { font:600 28px var(--mono); letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-top:4px; }
-  .label { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
-  .scroll { overflow-x:auto; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
-  table { border-collapse:collapse; width:100%; font:12.5px var(--mono); font-variant-numeric:tabular-nums; }
-  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  :root { --bg:#f6f6f8; --card:#fff; --ink:#1c1c1c; --muted:#6b6b76; --line:#ececf0; --soft:#f2f2f5;
+          --red:#e5383b; --red-soft:#fdecec; --good:#1f8a3b; --good-soft:#e8f5ec; --bad:#d32f2f; --bad-soft:#fdecec;
+          --amber:#f4a261; --shadow:0 2px 14px rgba(28,28,40,.06); --r:18px; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 18px; }
+
+  /* top bar */
+  header { background:var(--card); position:sticky; top:0; z-index:20; box-shadow:0 1px 0 var(--line); }
+  .bar { display:flex; align-items:center; gap:8px; height:60px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; letter-spacing:-.02em; color:var(--ink); text-decoration:none; margin-right:auto; }
+  .brand i { width:34px; height:34px; border-radius:11px; background:var(--red); display:grid; place-items:center; color:#fff; font-style:normal; font-size:17px; }
+  .tabs { display:flex; gap:4px; }
+  .tabs a { padding:8px 14px; border-radius:999px; color:var(--muted); text-decoration:none; font-weight:600; font-size:14px; }
+  .tabs a:hover { background:var(--soft); color:var(--ink); }
+  .tabs a.on { background:var(--red-soft); color:var(--red); }
+  .status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); padding:0 0 10px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--good); box-shadow:0 0 0 4px var(--good-soft); }
+  .dot.bad { background:var(--bad); box-shadow:0 0 0 4px var(--bad-soft); }
+  .badge { display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .badge.bad { background:var(--bad-soft); color:var(--bad); } .badge.ok { background:var(--good-soft); color:var(--good); }
+
+  /* bottom tab bar (phones) */
+  .bottom { display:none; }
+  @media (max-width:760px) {
+    .tabs { display:none; }
+    .bottom { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--card);
+              box-shadow:0 -1px 0 var(--line), 0 -6px 20px rgba(0,0,0,.04); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    .bottom a { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:600; color:var(--muted); text-decoration:none; padding:4px 0; }
+    .bottom svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+    .bottom a.on { color:var(--red); }
+    body { padding-bottom:76px; }
+    h1 { font-size:24px !important; }
+  }
+
+  main { padding:22px 0 48px; }
+  h1 { font-size:30px; font-weight:800; letter-spacing:-.025em; margin:0 0 6px; }
+  h2 { font-size:19px; font-weight:800; letter-spacing:-.015em; margin:34px 0 12px; }
+  h3 { font-size:15px; font-weight:700; margin:2px 0 8px; }
+  .lead { color:var(--muted); max-width:780px; margin-top:0; }
+
+  .card { background:var(--card); border-radius:var(--r); padding:18px; box-shadow:var(--shadow); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:800px) { .two { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } }
+  .num { font-size:26px; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .label { color:var(--muted); font-size:12.5px; font-weight:600; }
+  a.card { color:inherit; text-decoration:none; transition:transform .15s, box-shadow .15s; display:block; }
+  a.card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(28,28,40,.10); }
+  a.card b { font-size:16px; }
+
+  /* tables */
+  .scroll { overflow-x:auto; background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
   tr:last-child td { border-bottom:none; }
-  tbody tr:hover td, table tr:hover td { background:rgba(90,215,230,.04); }
-  th { color:var(--muted); font-weight:500; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; background:var(--panel2); }
+  th { color:var(--muted); font-size:12px; font-weight:700; white-space:nowrap; background:#fafafc; }
+  th.sortable { cursor:pointer; user-select:none; } th.sortable:hover { color:var(--ink); }
+  th[data-dir="asc"]::after { content:" ↑"; color:var(--red); } th[data-dir="desc"]::after { content:" ↓"; color:var(--red); }
+  tr:hover td { background:#fcfcfd; }
   td.r, th.r { text-align:right; white-space:nowrap; }
-  .pos { color:var(--good); } .neg { color:var(--bad); }
-  .muted { color:var(--muted); } .small { font-size:12px; }
-  td a[href^='/trade/'] { white-space:nowrap; }
-  .clip { max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:-apple-system, "Segoe UI", sans-serif; }
-  a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-  a.card { color:inherit; transition:border-color .15s; } a.card:hover { border-color:var(--accent); text-decoration:none; }
-  a.card b { font:12px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
-  blockquote { margin:10px 0; padding:10px 16px; border-left:2px solid var(--accent); background:var(--panel2); }
-  code { font-family:var(--mono); color:var(--accent); }
-  pre.body { white-space:pre-wrap; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px; font:13px/1.6 var(--mono); }
-  footer { color:var(--muted); font:11.5px/1.7 var(--mono); padding:22px 0 44px; border-top:1px solid var(--line); }
-  .chart { position:relative; height:320px; }
-  input, select { background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:4px 8px; font:12px var(--mono); }
+  .pos { color:var(--good); font-weight:700; } .neg { color:var(--bad); font-weight:700; }
+  td .pos, td .neg { white-space:nowrap; }
+  .muted { color:var(--muted); } .small { font-size:12.5px; }
+  td a[href^='/trade/'] { white-space:nowrap; font-weight:600; }
+  .clip { max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  a { color:var(--red); text-decoration:none; } a:hover { text-decoration:underline; }
+  blockquote { margin:10px 0; padding:12px 16px; border-left:4px solid var(--red); background:var(--red-soft); border-radius:0 12px 12px 0; }
+  code { background:var(--soft); padding:1px 6px; border-radius:6px; font-size:12.5px; }
+  pre.body { white-space:pre-wrap; background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:18px; font:14px/1.6 inherit; }
+  footer { color:var(--muted); font-size:12.5px; padding:20px 0 40px; }
+  .chart { position:relative; height:300px; }
+  .chart.sm { height:180px; }
+
+  /* toolbar: search + chips (built by the script below) */
+  .toolbar { display:flex; gap:8px; align-items:center; overflow-x:auto; padding:2px 2px 12px; scrollbar-width:none; }
+  .toolbar::-webkit-scrollbar { display:none; }
+  .search { flex:0 0 220px; display:flex; align-items:center; gap:6px; background:var(--card); border-radius:999px; padding:8px 14px; box-shadow:var(--shadow); }
+  .search input { border:0; outline:0; font:inherit; font-size:14px; width:100%; background:transparent; }
+  .chip { flex:0 0 auto; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 14px;
+          font:600 13px inherit; font-family:inherit; cursor:pointer; white-space:nowrap; }
+  .chip:hover { border-color:#d6d6dc; }
+  .chip.on { background:var(--red-soft); border-color:var(--red); color:var(--red); }
+  .chip small { color:var(--muted); font-weight:600; margin-left:4px; } .chip.on small { color:var(--red); }
+  .count { flex:0 0 auto; color:var(--muted); font-size:12.5px; margin-left:auto; padding-left:8px; }
+  input, select { font:inherit; }
 </style>
 </head>
 <body>
+{% set p = request.url.path %}
 <header>
   <div class="wrap">
-    <nav>
-      <a class="brand" href="/">Anchorline pilot</a>
-      <a href="/karthik">Investment detail</a>
-      <a href="/owner">Owner</a>
-      <a href="/family/{{ family_id }}">Family {{ family_id }}</a>
-      <a href="/rules">Rules</a>
-      <a href="/report">Final report</a>
-    </nav>
+    <div class="bar">
+      <a class="brand" href="/"><i>A</i>Anchorline</a>
+      <nav class="tabs">
+        <a href="/" class="{{ 'on' if p == '/' }}">Home</a>
+        <a href="/karthik" class="{{ 'on' if p.startswith('/karthik') or p.startswith('/trade') }}">Investments</a>
+        <a href="/owner" class="{{ 'on' if p == '/owner' }}">Owner</a>
+        <a href="/family/{{ family_id }}" class="{{ 'on' if p.startswith('/family') }}">Family {{ family_id }}</a>
+        <a href="/rules" class="{{ 'on' if p == '/rules' }}">Rules</a>
+        <a href="/report" class="{{ 'on' if p == '/report' }}">Report</a>
+      </nav>
+    </div>
     <div class="status">
+      {% if status.failed_job or status.bad %}<span class="dot bad"></span>{% else %}<span class="dot"></span>{% endif %}
       {% if status.when %}
-        Last successful run: <b>{{ status.mins }} min ago</b> ({{ status.job }}, {{ status.when|both }})
+        Updated <b>{{ status.mins }} min ago</b> · {{ status.when|both }}
       {% else %}
         No successful run recorded yet.
       {% endif %}
       {% if status.failed_job %}
         <span class="badge bad">Latest run failed: {{ status.failed_job }}, {{ status.failed_at|both }}</span>
       {% elif status.bad %}
-        <span class="badge bad">Scheduler may be stalled (no successful run in the last 20 min)</span>
+        <span class="badge bad">Scheduler may be stalled</span>
       {% else %}
-        <span class="badge ok">Running normally</span>
+        <span class="badge ok">Running normally · paper money</span>
       {% endif %}
     </div>
   </div>
@@ -90,18 +132,81 @@
 <footer><div class="wrap">
   Paper trading only: every order goes to an Alpaca paper account, no real money is involved.
   Times are US Eastern (ET) and India (IST).
-  Data downloads: <a href="/export/trades.csv">trades.csv</a> · <a href="/export/candidates.csv">candidates.csv</a> · <a href="/export/emails.csv">emails.csv</a>
+  Downloads: <a href="/export/trades.csv">trades.csv</a> · <a href="/export/candidates.csv">candidates.csv</a> · <a href="/export/emails.csv">emails.csv</a>
 </div></footer>
+<nav class="bottom">
+  <a href="/" class="{{ 'on' if p == '/' }}"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="/karthik" class="{{ 'on' if p.startswith('/karthik') or p.startswith('/trade') }}"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg>Invest</a>
+  <a href="/owner" class="{{ 'on' if p == '/owner' }}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Owner</a>
+  <a href="/family/{{ family_id }}" class="{{ 'on' if p.startswith('/family') }}"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2.5 20c.8-3 3-5 5.5-5s4.7 2 5.5 5M14 20c.5-2 1.7-3.5 3-3.5s2.8 1.5 3.5 3.5"/></svg>Family</a>
+  <a href="/rules" class="{{ 'on' if p == '/rules' or p == '/report' }}"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg>Rules</a>
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-  // terminal look for every chart on the site
-  Chart.defaults.color = "#6c8790";
-  Chart.defaults.borderColor = "rgba(22,48,57,.9)";
-  Chart.defaults.font.family = 'ui-monospace, "SF Mono", Menlo, monospace';
-  Chart.defaults.font.size = 11;
-  Chart.defaults.plugins.legend.labels.boxWidth = 10;
-  Chart.defaults.elements.line.borderWidth = 1.6;
+  // light, friendly charts everywhere
+  Chart.defaults.color = "#6b6b76";
+  Chart.defaults.borderColor = "#f0f0f3";
+  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.plugins.legend.labels.boxWidth = 8;
+  Chart.defaults.interaction = {mode: "index", intersect: false};
+  Object.assign(Chart.defaults.plugins.tooltip, {backgroundColor: "#fff", titleColor: "#1c1c1c", bodyColor: "#1c1c1c",
+    borderColor: "#ececf0", borderWidth: 1, padding: 10, cornerRadius: 12, boxPadding: 4, usePointStyle: true});
+  Chart.defaults.elements.line.borderWidth = 2.2;
+  Chart.defaults.elements.line.tension = 0.3;
   Chart.defaults.elements.point.radius = 0;
+  Chart.defaults.elements.point.hoverRadius = 5;
+  Chart.defaults.elements.bar.borderRadius = 8;
+  const PALETTE = ["#e5383b", "#2b9348", "#f4a261", "#3a86ff", "#8338ec", "#9e9e9e", "#06a77d", "#ff7aa2"];
+
+  // every table: click a column to sort; longer tables get a search box and filter chips (data-chips="column index")
+  document.querySelectorAll(".scroll table").forEach(t => {
+    const rows = [...t.rows];
+    if (rows.length < 3 || !rows[0].querySelector("th")) return;
+    const body = rows.slice(1).filter(r => !r.querySelector("th")), foot = rows.slice(1).filter(r => r.querySelector("th"));
+    const parent = body[0] && body[0].parentNode;
+    const val = c => { const s = (c ? c.innerText : "").trim(), n = parseFloat(s.replace(/[$,%+\s]/g, ""));
+                       return s && !isNaN(n) && /^[-+$\d.,%\s]+$/.test(s) ? n : s.toLowerCase(); };
+    [...rows[0].cells].forEach((th, i) => {
+      th.classList.add("sortable");
+      th.onclick = () => {
+        const dir = th.dataset.dir === "asc" ? "desc" : "asc";
+        [...rows[0].cells].forEach(h => delete h.dataset.dir); th.dataset.dir = dir;
+        body.sort((a, b) => { const x = val(a.cells[i]), y = val(b.cells[i]);
+          return (x > y ? 1 : x < y ? -1 : 0) * (dir === "asc" ? 1 : -1); });
+        body.concat(foot).forEach(r => parent.appendChild(r));
+      };
+    });
+    if (body.length < 6 && !t.dataset.chips) return;
+    const bar = document.createElement("div"); bar.className = "toolbar";
+    bar.innerHTML = '<label class="search">🔍<input type="search" placeholder="Search"></label>';
+    const input = bar.querySelector("input"), count = document.createElement("span"); count.className = "count";
+    let chip = "";
+    const col = t.dataset.chips !== undefined ? +t.dataset.chips : null;
+    const apply = () => { const q = input.value.toLowerCase(); let n = 0;
+      body.forEach(r => { const ok = (!q || r.innerText.toLowerCase().includes(q)) &&
+        (!chip || (r.cells[col] && r.cells[col].innerText.trim() === chip)); r.hidden = !ok; n += ok; });
+      count.textContent = n + " of " + body.length; };
+    input.oninput = apply;
+    if (col !== null) {
+      const counts = {}; body.forEach(r => { const v = r.cells[col] ? r.cells[col].innerText.trim() : ""; if (v) counts[v] = (counts[v] || 0) + 1; });
+      const mk = (label, v, n) => { const b = document.createElement("button"); b.className = "chip" + (v === "" ? " on" : "");
+        b.innerHTML = label + (n !== undefined ? "<small>" + n + "</small>" : "");
+        b.onclick = () => { chip = v; bar.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); b.classList.add("on"); apply(); };
+        bar.appendChild(b); };
+      mk("All", "", body.length);
+      Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([v, n]) => mk(v, v, n));
+    }
+    bar.appendChild(count); apply();
+    t.closest(".scroll").before(bar);
+  });
+
+  // generic chip switcher for charts: <div class="toolbar" data-switch="name">… chips with data-key …</div>
+  function chipSwitch(el, onPick) {
+    el.querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      el.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); b.classList.add("on"); onPick(b.dataset.key); });
+  }
 </script>
 {% block scripts %}{% endblock %}
 </body>

@@ -21,7 +21,7 @@ from sqlalchemy import select, text
 
 from .clock import both
 from .config import ET, FAMILY_SHARES_PCT, REPRESENTATIVE_FAMILY, Rules, Settings
-from .db import (candidates, config_versions, emails_in, emails_out, equity_daily, llm_calls, make_engine, news_items,
+from .db import (candidates, position_snapshots, config_versions, emails_in, emails_out, equity_daily, llm_calls, make_engine, news_items,
                  orders, rule_changes, run_log, shadow_portfolio, trades, trust_history)
 from .reports import STAGES, funnel, latest_snapshot, trade_rows, trust_table
 
@@ -132,10 +132,19 @@ def not_found(request, c, what):
 @app.get("/")
 def index(request: Request):
     with get_engine().connect() as c:
-        eq, _, _ = equity_now(c)
+        eq, cash, snap = equity_now(c)
         closed = [t for t in trade_rows(c) if t["status"] == "closed"]
-        return render(request, c, "index.html", equity=eq, ret=eq / START_CAPITAL - 1, spy=spy_return(c),
-                      completed=len(closed), target=current_rules(c).trade_target)
+        # live value line: the last ~2 trading days of 5-minute snapshots
+        snaps = c.execute(select(position_snapshots.c.taken_at, position_snapshots.c.equity)
+                          .order_by(position_snapshots.c.taken_at.desc()).limit(400)).all()[::-1]
+        live = dict(labels=[aware(s.taken_at).astimezone(ET).strftime("%a %H:%M") for s in snaps],
+                    eq=[s.equity for s in snaps])
+        day = c.execute(select(candidates.c.run_date).where(candidates.c.run_date.isnot(None))
+                        .order_by(candidates.c.run_date.desc()).limit(1)).scalar()
+        return render(request, c, "index.html", equity=eq, cash=cash, ret=eq / START_CAPITAL - 1, spy=spy_return(c),
+                      completed=len(closed), target=current_rules(c).trade_target, live=live,
+                      positions=sorted((snap.positions or []) if snap else [], key=lambda x: -abs(x.get("market_value") or 0)),
+                      day=day, day_funnel=funnel(c, day) if day else {})
 
 
 @app.get("/karthik")

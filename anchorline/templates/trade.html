@@ -82,11 +82,11 @@
 {% if chart %}
 <script>
 (() => {
-  const C = {{ chart|tojson }}, colors = {News: "#f2b45a", Entry: "#38e08a", Exit: "#ff5d5d"};
+  const C = {{ chart|tojson }}, colors = {News: "#f4a261", Entry: "#2b9348", Exit: "#1c1c1c"};
   const marks = C.markers.map(m => ({label: m.label, type: "line", showLine: false, pointRadius: 7, pointStyle: "triangle",
     borderColor: colors[m.label], backgroundColor: colors[m.label], data: C.labels.map((_, i) => i === m.i ? m.y : null)}));
   new Chart(document.getElementById("price"), {type: "line",
-    data: {labels: C.labels, datasets: [{label: "{{ t.ticker }}", data: C.closes, borderColor: "#5ad7e6", backgroundColor: "rgba(90,215,230,.08)", fill: true, pointRadius: 0, borderWidth: 1.5}, ...marks]},
+    data: {labels: C.labels, datasets: [{label: "{{ t.ticker }}", data: C.closes, borderColor: "#e5383b", backgroundColor: "rgba(229,56,59,.08)", fill: true, pointRadius: 0, borderWidth: 1.5}, ...marks]},
     options: {maintainAspectRatio: false, scales: {x: {ticks: {maxTicksLimit: 10}}}, plugins: {tooltip: {mode: "index", intersect: false}}}});
 })();
 </script>
