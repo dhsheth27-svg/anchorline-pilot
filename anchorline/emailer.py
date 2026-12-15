@@ -56,8 +56,8 @@ class Gmail:
         return r.json()["id"]
 
     def alias_message_ids(self, newer_than_days: int = 3) -> list[str]:
-        """Only mail addressed to the bot alias (the privacy rule), excluding mail the bot sent itself."""
-        q = f"to:{self.s.bot_email} -from:{self.s.gmail_address} newer_than:{newer_than_days}d"
+        """Only mail addressed to the bot alias (the privacy rule). The bot sends as the alias, so -from:alias skips its own mail."""
+        q = f"to:{self.s.bot_email} -from:{self.s.bot_email} newer_than:{newer_than_days}d"  # skip only the bot's own sends
         r = self.http.get(f"{API}/messages", headers=self._auth(), params={"q": q, "maxResults": 50})
         r.raise_for_status()
         return [m["id"] for m in r.json().get("messages", [])]
