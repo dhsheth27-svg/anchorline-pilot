@@ -89,3 +89,29 @@ def test_ai_spending_cap_stops_new_scoring(tmp_path):
 def test_internal_same_domain_mail_without_stamp_is_accepted():
     # Workspace-internal mail carries no Authentication-Results; outside spoofs always do (and fail)
     assert verify_sender(msg(auth_results=""), S)[0]
+
+
+def test_overloaded_model_falls_back_to_another(tmp_path):
+    import json as _json
+    from types import SimpleNamespace
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        ok: bool
+
+    class Http:
+        def __init__(self):
+            self.urls = []
+
+        def post(self, url, headers=None, json=None):
+            self.urls.append(url)
+            if len(self.urls) == 1:
+                return SimpleNamespace(status_code=503, text="high demand", json=lambda: {})
+            body = {"candidates": [{"content": {"parts": [{"text": _json.dumps({"ok": True})}]}}], "usageMetadata": {}}
+            return SimpleNamespace(status_code=200, text="", json=lambda: body)
+
+    e = make_engine(f"sqlite:///{tmp_path}/t.db")
+    init_db(e)
+    h = Http()
+    assert Gemini("k", "main-model", e, http=h).call("classify", "s", "p", Out).ok
+    assert "main-model" in h.urls[0] and "gemini-3.1-flash-lite" in h.urls[1]

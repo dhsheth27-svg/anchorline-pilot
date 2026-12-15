@@ -61,3 +61,17 @@ cp .env.example .env   # fill in keys
   (floor 0.2 -> x0.4) and raises it for reliable ones (ceiling 0.9 -> x1.8).
 - Test data removed before the pilot: the 10 Dec dry-run candidates, pre-launch portfolio snapshots, and one
   test email (the builder's address temporarily allowed in place of Karthik's to test the email path).
+- Day-1 fixes (Tue 15 Dec, after the close):
+  - Alpaca reports order sides in capitals ("SELL"); a case-sensitive check made protected positions look
+    unprotected, so reconcile kept retrying and crashed. Amrize (AMRZ) went unprotected and unrecorded until the
+    fix; both positions got their stop/target after the close, before any further trading. Reconcile now handles
+    each trade separately so one failure cannot block the rest.
+  - The free data feed quotes IEX only, which showed fake 3-11% spreads on very liquid stocks (RTX, WM, TSLA) and
+    caused about 11 wrong rejections. For stocks trading over $50M a day, an IEX spread above 1% is now treated as
+    unreliable: it is hidden from the devil's advocate, the limit price uses the last trade, and the spread rule is
+    met by liquidity. Less liquid stocks still must show a spread of 1% or less.
+  - The end-of-day job read same-day prices from a feed the free plan delays 15 minutes; it now uses IEX.
+  - Gemini's free tier returned "overloaded" on about 58% of calls; overloaded calls now fall back to
+    gemini-3.1-flash-lite, then gemini-flash-lite-latest.
+  - AMRZ's 1-day plan (analyst upgrade) meant selling on Tue; the exit job was down, so it is sold on Wed at
+    15:45 ET (day 2, still inside the 3-day rule).
