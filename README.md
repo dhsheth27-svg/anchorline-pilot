@@ -55,3 +55,9 @@ cp .env.example .env   # fill in keys
   trades on Monday. Live paper trading (orders on, reports to Karthik's address) began Mon 14 Dec 15:45 ET.
   Trading days for entries: 15, 16, 17 Dec and Fri 18 Dec before 11:00 ET. The pace rule lowers the score bar
   automatically when the trade count falls behind the 20-trade target.
+- Score fix (15 Dec, before the first live session): source trust now enters the score relative to its neutral
+  starting value (trust / 0.5), so a new source counts x1.0 instead of halving every idea. Before the fix, a
+  materiality-3 story could never clear the bar. Trust still lowers the score for sources that keep being wrong
+  (floor 0.2 -> x0.4) and raises it for reliable ones (ceiling 0.9 -> x1.8).
+- Test data removed before the pilot: the 10 Dec dry-run candidates, pre-launch portfolio snapshots, and one
+  test email (the builder's address temporarily allowed in place of Karthik's to test the email path).

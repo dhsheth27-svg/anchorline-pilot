@@ -118,7 +118,7 @@ class Rules(BaseModel):
     limit_buffer_pct: float = F(0.003, "Buy limit = ask + 0.3%: marketable, but never a blind market order at the open.", ge=0, le=0.05)
 
     # --- Decision thresholds ---
-    score_threshold: float = F(0.30, "final_score = confidence x materiality weight x source trust must clear this.", ge=0, le=1)
+    score_threshold: float = F(0.30, "final_score = confidence x materiality weight x corroboration x (source trust / 0.5) x macro-day factor must clear this.", ge=0, le=1)
     score_floor: float = F(0.24, "If behind pace on trade count the threshold may drop, but never below this floor.", ge=0, le=1)
     min_materiality: int = F(3, "Materiality 1-2 events (minor PR, routine filings) never trigger a trade.", ge=1, le=5)
     min_confidence: float = F(0.55, "The classifier must be more sure than a coin flip, with margin.", ge=0, le=1)

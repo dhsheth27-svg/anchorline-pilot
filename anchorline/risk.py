@@ -183,8 +183,13 @@ def check_entry(p: Proposal, book: Book, rules: Rules, now_et: datetime, is_trad
                                 "target_pct": round(target_pct, 4)})
 
 
+NEUTRAL_TRUST = 0.5  # Beta(2,2) prior: an untested source neither helps nor hurts
+
+
 def score(confidence: float, materiality_weight: float, corroboration: float, trust: float, macro: float) -> float:
-    return round(confidence * materiality_weight * corroboration * trust * macro, 4)
+    """Trust enters relative to neutral (0.5 -> x1.0, floor 0.2 -> x0.4, ceiling 0.9 -> x1.8), so new sources
+    are not halved before they have any record."""
+    return round(confidence * materiality_weight * corroboration * (trust / NEUTRAL_TRUST) * macro, 4)
 
 
 def threshold_for_pace(rules: Rules, completed_or_open: int, entry_days_left: int) -> float:

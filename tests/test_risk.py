@@ -180,3 +180,11 @@ def test_sector_drift_trimmed():
     hs = [held("A", 180, 50.0), held("B", 180, 50.0), held("C", 160, 50.0)]  # 9+9+8 = 26% tech
     out = plan_exits(hs, R, date(2026, 12, 15), 100_000, CAL.trading_days_between, False)
     assert any("sector cap" in o["reason"] for o in out)
+
+
+def test_neutral_trust_does_not_halve_the_score():
+    from anchorline.risk import score
+    from anchorline.config import MATERIALITY_WEIGHT
+    solid = score(0.7, MATERIALITY_WEIGHT[3], 0.9, 0.5, 1.0)  # materiality-3 story, one source, untested source
+    assert solid == round(0.7 * 0.65 * 0.9, 4) and solid > R.score_threshold
+    assert score(0.7, MATERIALITY_WEIGHT[3], 0.9, 0.2, 1.0) < R.score_floor  # a source that keeps being wrong drops out
