@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from .config import (
-    ATR_SIZE_RANGE, BULLISH_EVENTS, MAX_TARGET_PCT, MIN_ORDER_USD, MIN_STOP_PCT, PLAYBOOK, TYPICAL_ATR_PCT, Rules,
+    LIQUID_USD, ATR_SIZE_RANGE, BULLISH_EVENTS, MAX_TARGET_PCT, MIN_ORDER_USD, MIN_STOP_PCT, PLAYBOOK, TYPICAL_ATR_PCT, Rules,
 )
 
 
@@ -127,6 +127,7 @@ def check_entry(p: Proposal, book: Book, rules: Rules, now_et: datetime, is_trad
     loss = 1 - book.equity / book.start_equity if book.start_equity else 0.0
     open_count = len(set(book.positions) | set(book.pending_buys))
     spread = m.get("spread_pct")
+    liquid = (m.get("avg_dollar_volume") or 0) >= LIQUID_USD
     ck = [
         _line("Trading not paused", "paused" if rules.pause_trading else "active", "active", not rules.pause_trading),
         _line("Entry window", window_why, "trading day, before exit time, Friday before cutoff", window_ok),
@@ -149,8 +150,11 @@ def check_entry(p: Proposal, book: Book, rules: Rules, now_et: datetime, is_trad
               m["avg_dollar_volume"] >= rules.min_avg_dollar_volume),
         _line("Move already made", f"{m['premove_pct']:+.1%} since {m['premove_ref']}", f"within ±{rules.max_premove_pct:.0%}",
               abs(m["premove_pct"]) <= rules.max_premove_pct),
-        _line("Bid/ask spread", "no quote" if spread is None else f"{spread:.2%}", f"<= {rules.max_spread_pct:.0%}",
-              spread is not None and spread <= rules.max_spread_pct),
+        _line("Bid/ask spread", (f"{spread:.2%}" if spread is not None else
+                                 f"free-feed quote unreliable; ${m.get('avg_dollar_volume', 0) / 1e6:,.0f}M traded a day"
+                                 if liquid else "no quote"),
+              f"<= {rules.max_spread_pct:.0%}, or over ${LIQUID_USD / 1e6:.0f}M traded a day",
+              (spread is not None and spread <= rules.max_spread_pct) or (spread is None and liquid)),
         _line("One position per ticker", "already held or ordered" if has_position_or_order else "none", "none",
               not has_position_or_order),
         _line("Open positions", open_count, f"< {rules.max_open_positions}", open_count < rules.max_open_positions),

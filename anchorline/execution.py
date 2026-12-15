@@ -115,8 +115,13 @@ def sell(client, eng, t, qty: float, reason: str) -> str:
 
 # ---------- reconciliation ----------
 
+def _v(x) -> str:
+    """Alpaca enums print as 'OrderSide.SELL'; compare on the plain lower-case value."""
+    return str(getattr(x, "value", x)).split(".")[-1].lower()
+
+
 def _status(o) -> str:
-    return str(o.status).split(".")[-1].lower()
+    return _v(o.status)
 
 
 def sync(client, eng, now: datetime | None = None, spy_price=None) -> list[str]:
@@ -128,38 +133,10 @@ def sync(client, eng, now: datetime | None = None, spy_price=None) -> list[str]:
     positions = {p.symbol: p for p in client.get_all_positions()}
 
     for t in live:
-        if t.status == "pending":
-            o = _alpaca_order(client, f"{t.id}-B")
-            if o is None:
-                continue
-            st, filled = _status(o), float(o.filled_qty or 0)
-            _update_order(eng, f"{t.id}-B", o)
-            if st == "filled" or (filled > 0 and st in ("canceled", "expired")):
-                _open(eng, t, filled, float(o.filled_avg_price), o.filled_at or now, spy_price)
-                notes.append(f"{t.ticker}: bought {filled:g} @ {float(o.filled_avg_price):.2f}")
-            elif st in ("canceled", "expired", "rejected"):
-                with eng.begin() as c:
-                    c.execute(update(trades).where(trades.c.id == t.id).values(status="cancelled", exit_reason=f"entry {st}"))
-                notes.append(f"{t.ticker}: entry {st}, no shares bought")
-            elif now - o.submitted_at > ENTRY_FILL_WINDOW:
-                client.cancel_order_by_id(o.id)  # leftover is resolved on the next sync
-                notes.append(f"{t.ticker}: entry unfilled after 30 min, cancelled the rest")
-            continue
-
-        pos = positions.get(t.ticker)
-        held = float(pos.qty) if pos else 0.0
-        if held == 0:
-            _close(client, eng, t, now, spy_price)
-            notes.append(f"{t.ticker}: position closed")
-            continue
-        if abs(held - float(t.qty)) > 1e-6 and t.status == "open":
-            with eng.begin() as c:  # a partial sell (trim) filled
-                c.execute(update(trades).where(trades.c.id == t.id).values(qty=held))
-        if t.status == "open" and not _has_open_sell(client, t.ticker):
-            protect(client, eng, t, held)
-            notes.append(f"{t.ticker}: stop {t.stop_price} / target {t.target_price} placed for {held:g} shares")
-        if t.status == "exiting" and not _has_open_sell(client, t.ticker):
-            notes.append(f"ALERT {t.ticker}: exit pending but no sell order working")
+        try:
+            notes += _sync_one(client, eng, t, positions, now, spy_price)
+        except Exception as e:  # one bad trade must never block the others (or the exit job)
+            notes.append(f"ALERT {t.ticker}: reconcile failed: {str(e)[:160]}")
 
     with eng.connect() as c:
         ours = {r.ticker for r in c.execute(select(trades.c.ticker).where(trades.c.status.in_(("open", "exiting", "pending")))).all()}
@@ -169,11 +146,47 @@ def sync(client, eng, now: datetime | None = None, spy_price=None) -> list[str]:
     return notes
 
 
+def _sync_one(client, eng, t, positions, now, spy_price) -> list[str]:
+    if t.status == "pending":
+        o = _alpaca_order(client, f"{t.id}-B")
+        if o is None:
+            return []
+        st, filled = _status(o), float(o.filled_qty or 0)
+        _update_order(eng, f"{t.id}-B", o)
+        if st == "filled" or (filled > 0 and st in ("canceled", "expired")):
+            _open(eng, t, filled, float(o.filled_avg_price), o.filled_at or now, spy_price)
+            return [f"{t.ticker}: bought {filled:g} @ {float(o.filled_avg_price):.2f}"]  # protected on the next pass
+        if st in ("canceled", "expired", "rejected"):
+            with eng.begin() as c:
+                c.execute(update(trades).where(trades.c.id == t.id).values(status="cancelled", exit_reason=f"entry {st}"))
+            return [f"{t.ticker}: entry {st}, no shares bought"]
+        if now - o.submitted_at > ENTRY_FILL_WINDOW:
+            client.cancel_order_by_id(o.id)  # leftover is resolved on the next sync
+            return [f"{t.ticker}: entry unfilled after 30 min, cancelled the rest"]
+        return []
+
+    pos = positions.get(t.ticker)
+    held = float(pos.qty) if pos else 0.0
+    if held == 0:
+        _close(client, eng, t, now, spy_price)
+        return [f"{t.ticker}: position closed"]
+    notes = []
+    if abs(held - float(t.qty)) > 1e-6 and t.status == "open":
+        with eng.begin() as c:  # a partial sell (trim) filled
+            c.execute(update(trades).where(trades.c.id == t.id).values(qty=held))
+    if t.status == "open" and not _has_open_sell(client, t.ticker):
+        protect(client, eng, t, held)
+        notes.append(f"{t.ticker}: stop {t.stop_price} / target {t.target_price} placed for {held:g} shares")
+    if t.status == "exiting" and not _has_open_sell(client, t.ticker):
+        notes.append(f"ALERT {t.ticker}: exit pending but no sell order working")
+    return notes
+
+
 def _has_open_sell(client, ticker: str) -> bool:
     from alpaca.trading.enums import QueryOrderStatus
     from alpaca.trading.requests import GetOrdersRequest
 
-    return any(str(o.side).endswith("sell") for o in
+    return any(_v(o.side) == "sell" for o in
                client.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[ticker])))
 
 
@@ -207,7 +220,7 @@ def _close(client, eng, t, now, spy_price):
                 got_qty += q
                 got_val += q * float(leg.filled_avg_price)
                 if s.type == "oco" and not reason:
-                    reason = "stop loss" if str(leg.type).endswith("stop") else "take profit"
+                    reason = "stop loss" if _v(leg.type) == "stop" else "take profit"
         _update_order(eng, s.client_order_id, o)
     exit_price = got_val / got_qty if got_qty else None
     pnl = got_val - t.entry_price * got_qty if got_qty and t.entry_price else None  # all sells, trims included
@@ -229,7 +242,7 @@ def build_book(client, eng, start_equity: float, entries_today: int) -> Book:
     pos = {p.symbol: float(p.market_value) for p in client.get_all_positions()}
     pending = {}
     for o in client.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN)):
-        if str(o.side).endswith("buy"):
+        if _v(o.side) == "buy":
             left = float(o.qty) - float(o.filled_qty or 0)
             pending[o.symbol] = pending.get(o.symbol, 0) + left * float(o.limit_price or 0)
     with eng.connect() as c:

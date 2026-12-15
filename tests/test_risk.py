@@ -188,3 +188,12 @@ def test_neutral_trust_does_not_halve_the_score():
     solid = score(0.7, MATERIALITY_WEIGHT[3], 0.9, 0.5, 1.0)  # materiality-3 story, one source, untested source
     assert solid == round(0.7 * 0.65 * 0.9, 4) and solid > R.score_threshold
     assert score(0.7, MATERIALITY_WEIGHT[3], 0.9, 0.2, 1.0) < R.score_floor  # a source that keeps being wrong drops out
+
+
+def test_unreliable_free_feed_spread_passes_only_for_heavily_traded_stocks():
+    liquid = mkt(bid=0.0, ask=0.0, spread_pct=None, avg_dollar_volume=98_000_000)  # snapshot dropped a fake IEX spread
+    d = decide(prop(market=liquid))
+    assert "Bid/ask spread" not in failed(d) and d.approved
+    assert d.limit_price == round(50.0 * (1 + R.limit_buffer_pct), 2)  # priced off the last trade, not a bogus ask
+    thin = mkt(bid=0.0, ask=0.0, spread_pct=None, avg_volume=600_000, avg_dollar_volume=20_000_000)
+    assert "Bid/ask spread" in failed(decide(prop(market=thin)))

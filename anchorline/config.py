@@ -217,3 +217,4 @@ MAX_TARGET_PCT = 0.15
 TYPICAL_ATR_PCT = 0.025  # a "normal" stock moves ~2.5% a day; sizing scales inversely to ATR around this
 ATR_SIZE_RANGE = (0.6, 1.3)
 MIN_ORDER_USD = 1_000  # below this a trade is not worth its spread
+LIQUID_USD = 50_000_000  # $/day traded: above this, real spreads are pennies, so a wide free-feed (IEX-only) quote is noise

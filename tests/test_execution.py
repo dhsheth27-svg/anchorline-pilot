@@ -44,3 +44,33 @@ def test_duplicate_client_order_id_blocked_by_broker(tmp_path):
     f = Fake(known={"AL-261214-ABC-B"})
     assert submit_entry(f, eng(tmp_path), "AL-261214-ABC", "ABC", 10, 50.0).startswith("duplicate")
     assert f.submitted == []
+
+
+def test_alpaca_enum_sides_are_recognised():
+    # Alpaca enums print as 'OrderSide.SELL'; a case-sensitive check once made every protected position look bare
+    from alpaca.trading.enums import OrderSide, OrderType
+    from anchorline.execution import _has_open_sell, _v
+    assert _v(OrderSide.SELL) == "sell" and _v(OrderType.STOP) == "stop" and _v("filled") == "filled"
+
+    class C:
+        def get_orders(self, req):
+            return [SimpleNamespace(side=OrderSide.SELL)]
+    assert _has_open_sell(C(), "NET")
+
+
+def test_one_failing_trade_does_not_block_reconcile_of_others(tmp_path):
+    from anchorline.execution import sync
+    e = eng(tmp_path)  # holds pending trade AL-261214-ABC
+    with e.begin() as c:
+        c.execute(insert(trades).values(id="AL-261214-BAD", ticker="BAD", status="pending", reason={}))
+
+    class C:
+        def get_all_positions(self):
+            return []
+
+        def get_order_by_client_id(self, coid):
+            if coid.startswith("AL-261214-BAD"):
+                raise RuntimeError("broker hiccup")
+            raise APIError('{"message": "order not found"}')
+    notes = sync(C(), e)
+    assert any("BAD: reconcile failed" in n for n in notes)  # reported, and ABC was still processed without error

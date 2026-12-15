@@ -303,6 +303,7 @@ def job_eod(ctx: Ctx, rules, deadline) -> str:
 def shadow_update(ctx: Ctx, day: str) -> str:
     """Mr Anand's simulated portfolio: 100% of its equity into the day's top-ranked candidate (by final score,
     before any risk rule), bought at the open and sold at the close. No orders are placed."""
+    from alpaca.data.enums import DataFeed
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
 
@@ -318,8 +319,9 @@ def shadow_update(ctx: Ctx, day: str) -> str:
     row = dict(date=day, equity_start=start, equity_end=start)
     if top:
         d0 = datetime.combine(date.fromisoformat(day), time(0), ET)
+        # shortcut: free plan blocks the consolidated feed for the last 15 min, so same-day open/close come from IEX
         bars = ctx.data.get_stock_bars(StockBarsRequest(symbol_or_symbols=top.ticker, timeframe=TimeFrame.Day,
-                                                        start=d0, end=d0 + timedelta(days=1))).data.get(top.ticker, [])
+                                                        start=d0, end=d0 + timedelta(days=1), feed=DataFeed.IEX)).data.get(top.ticker, [])
         if bars:
             b = bars[-1]
             row.update(ticker=top.ticker, candidate_id=top.id, open_price=b.open, close_price=b.close,

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from .config import LIQUID_USD
 from .db import ticker_meta
 
 
@@ -51,6 +52,11 @@ def snapshot(data, ticker: str, news_time: datetime, prev_close_time: datetime,
         price, price_time = float(trade.price), trade.timestamp
         bid, ask = float(quote.bid_price or 0), float(quote.ask_price or 0)
     spread = (ask - bid) / ((ask + bid) / 2) if bid > 0 and ask > 0 and ask >= bid else None
+    quote_note = ""
+    if spread is not None and spread > 0.01 and avg_vol * prev_close >= LIQUID_USD:
+        # The free feed quotes IEX only; for heavily traded stocks a >1% IEX spread is not the real market.
+        spread, bid, ask = None, 0.0, 0.0
+        quote_note = "IEX-only quote too wide to be real for a stock this liquid; ignored"
 
     # Move already made: since the previous close for pre-market news, since the news for intraday news.
     ref, ref_label = prev_close, "previous close"
@@ -63,7 +69,8 @@ def snapshot(data, ticker: str, news_time: datetime, prev_close_time: datetime,
     return dict(price=round(price, 4), prev_close=round(prev_close, 4), avg_volume=round(avg_vol),
                 avg_dollar_volume=round(avg_vol * prev_close), atr=round(atr, 4), atr_pct=round(atr / prev_close, 4),
                 premove_pct=round(price / ref - 1, 4), premove_ref=ref_label, bid=bid, ask=ask,
-                spread_pct=round(spread, 4) if spread is not None else None, price_time=price_time.isoformat())
+                spread_pct=round(spread, 4) if spread is not None else None, quote_note=quote_note,
+                price_time=price_time.isoformat())
 
 
 def tradable_symbols(trading_client) -> set[str]:
