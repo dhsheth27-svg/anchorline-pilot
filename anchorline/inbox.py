@@ -27,8 +27,16 @@ def verify_sender(msg: dict, s: Settings) -> tuple[bool, str]:
         return False, f"sender {sender or '(none)'} is not Karthik"
     if s.bot_email and s.bot_email not in msg["to"]:
         return False, "not addressed to the bot address"
-    domain = re.escape(sender.split("@")[1])
-    ar = msg["auth_results"].lower()
+    sender_domain = sender.split("@")[1]
+    own_domain = (s.gmail_address or s.bot_email).split("@")[-1].lower()
+    ar = msg["auth_results"].lower()  # only Google's own (topmost) stamp; see emailer.get
+    if not ar.strip():
+        # Mail from outside always passes Google's front door, which stamps it. No stamp = internal delivery
+        # between accounts of our own Workspace, which can't be spoofed from outside.
+        if sender_domain == own_domain:
+            return True, "verified: trusted sender, internal delivery within our own domain"
+        return False, "no authentication results on mail from another domain (possible spoof)"
+    domain = re.escape(sender_domain)
     dkim = re.search(rf"dkim=pass[^;]*header\.[id]=@?{domain}\b", ar)
     dmarc = re.search(rf"dmarc=pass[^;]*header\.from={domain}\b", ar)
     if not (dkim or dmarc):

@@ -73,7 +73,7 @@ class Gmail:
         return dict(id=mid, thread_id=j.get("threadId"), message_id=(headers.get("message-id") or [mid])[0],
                     from_addr=parseaddr((headers.get("from") or [""])[0])[1].lower(),
                     to=to_all.lower(), subject=(headers.get("subject") or [""])[0],
-                    auth_results="\n".join(headers.get("authentication-results", [])),
+                    auth_results=(headers.get("authentication-results") or [""])[0],  # topmost = Google's; lower ones could be forged
                     received_at=int(j.get("internalDate", 0)) / 1000, body=_plain(j["payload"])[:8000])
 
 

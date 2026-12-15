@@ -32,7 +32,9 @@ def test_non_karthik_email_ignored():
 def test_spoofed_karthik_ignored():
     spoof = "mx.google.com; dkim=fail header.i=@pg27.mesaschool.co; spf=softfail; dmarc=fail header.from=pg27.mesaschool.co"
     assert not verify_sender(msg(auth_results=spoof), S)[0]
-    assert not verify_sender(msg(auth_results=""), S)[0]
+    # no stamp is only accepted for internal mail on our own domain; Karthik on another domain must be stamped
+    other = S.model_copy(update={"karthik_email": "karthik@family-office.example"})
+    assert not verify_sender(msg(from_addr="karthik@family-office.example", auth_results=""), other)[0]
     # DKIM passing for some other domain does not count
     other = "mx.google.com; dkim=pass header.i=@evil.example; dmarc=pass header.from=evil.example"
     assert not verify_sender(msg(auth_results=other), S)[0]
@@ -82,3 +84,8 @@ def test_ai_spending_cap_stops_new_scoring(tmp_path):
     assert not g.can_score()
     with pytest.raises(BudgetExceeded):
         g.call("classify", "s", "p", Rules)  # scoring refused before any network call
+
+
+def test_internal_same_domain_mail_without_stamp_is_accepted():
+    # Workspace-internal mail carries no Authentication-Results; outside spoofs always do (and fail)
+    assert verify_sender(msg(auth_results=""), S)[0]
