@@ -128,8 +128,10 @@ def check_entry(p: Proposal, book: Book, rules: Rules, now_et: datetime, is_trad
     open_count = len(set(book.positions) | set(book.pending_buys))
     spread = m.get("spread_pct")
     liquid = (m.get("avg_dollar_volume") or 0) >= LIQUID_USD
+    paused = rules.pause_trading and (rules.pause_until is None or now_et.date() <= rules.pause_until)
     ck = [
-        _line("Trading not paused", "paused" if rules.pause_trading else "active", "active", not rules.pause_trading),
+        _line("Trading not paused", f"paused{f' until {rules.pause_until}' if rules.pause_until else ''}" if paused else "active",
+              "active", not paused),
         _line("Entry window", window_why, "trading day, before exit time, Friday before cutoff", window_ok),
         _line("Ticker allowed", p.ticker, f"not in {rules.excluded_tickers or 'none'}", p.ticker not in rules.excluded_tickers),
         _line("Sector allowed", p.sector, f"not in {rules.excluded_sectors or 'none'}",

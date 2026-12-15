@@ -1,5 +1,5 @@
 """One test (at least) per hard rule in brief section 2."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from anchorline.clock import Calendar
 from anchorline.config import ET, Rules
@@ -197,3 +197,11 @@ def test_unreliable_free_feed_spread_passes_only_for_heavily_traded_stocks():
     assert d.limit_price == round(50.0 * (1 + R.limit_buffer_pct), 2)  # priced off the last trade, not a bogus ask
     thin = mkt(bid=0.0, ask=0.0, spread_pct=None, avg_volume=600_000, avg_dollar_volume=20_000_000)
     assert "Bid/ask spread" in failed(decide(prop(market=thin)))
+
+
+def test_temporary_pause_ends_after_its_date():
+    paused_today = R.model_copy(update={"pause_trading": True, "pause_until": MON.date()})
+    assert "Trading not paused" in failed(decide(rules=paused_today))
+    tue = MON + timedelta(days=1)
+    assert "Trading not paused" not in failed(decide(rules=paused_today, now=tue))
+    assert "Trading not paused" in failed(decide(rules=R.model_copy(update={"pause_trading": True}), now=tue))

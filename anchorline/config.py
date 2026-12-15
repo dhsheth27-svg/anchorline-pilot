@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import os
-from datetime import time
+from datetime import date, time
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
@@ -131,6 +131,8 @@ class Rules(BaseModel):
 
     # --- Karthik-controllable filters ---
     pause_trading: bool = F(False, "Karthik can pause all new entries; exits still run.")
+    pause_until: date | None = F(None, "Last day (ET, YYYY-MM-DD) of a temporary pause, e.g. today for 'pause for today'; "
+                                       "empty means the pause lasts until Karthik lifts it.")
     excluded_sectors: list[str] = F([], "Sectors Karthik has ruled out (matched on SEC industry codes).")
     excluded_tickers: list[str] = F([], "Tickers Karthik has ruled out.")
     allowed_event_types: list[str] = F([], "If set, only these event types may trigger a trade.")

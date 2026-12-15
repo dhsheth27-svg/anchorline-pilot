@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -128,7 +129,9 @@ def process(eng, gm, llm, s: Settings, rules_fn, data_context_fn, dashboard_url:
             notes.append(f"ignored email from {msg['from_addr']}: {why}")
             continue
         try:
-            parsed = llm.call("email", INBOUND_SYSTEM, data_block("email", f"Subject: {msg['subject']}\n\n{msg['body']}"),
+            today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+            parsed = llm.call("email", INBOUND_SYSTEM, f"Today (US Eastern): {today}\n\n" +
+                              data_block("email", f"Subject: {msg['subject']}\n\n{msg['body']}"),
                               Inbound, essential=True)
         except (BudgetExceeded, LLMError) as e:
             notes.append(f"email from Karthik not processed yet ({e}); will retry")

@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import func, select
 
 from .config import ET, FAMILY_SHARES_PCT, MACRO_DAYS, Rules
-from .db import (candidates, config_versions, emails_in, equity_daily, llm_calls, news_items, position_snapshots,
+from .db import (alerts, candidates, config_versions, emails_in, equity_daily, llm_calls, news_items, position_snapshots,
                  rule_changes, shadow_portfolio, sources, trades)
 
 STAGES = ["classify", "score", "market", "devil", "risk", "traded"]
@@ -121,11 +121,23 @@ def daily_report(conn, day: str, dashboard_url: str, last_session: str | None) -
         for c in top_rej:
             T.append(f"   - {c.ticker} ({c.event_type}, score {c.final_score or 0:.2f}): stopped at {c.stage} – {c.reject_reason}")
     for t in bought:
-        T.append(f"   BUY  {t['ticker']} {t['qty']:g} @ {_money(t['entry_price'])} – {t['headline']} ({link(t)})")
+        T.append(f"   BUY  {t['ticker']} {t['qty']:g} @ {_money(t['entry_price'])} – news: {t['headline']} ({link(t)})")
+        if t["why"]:
+            T.append(f"        Why: {t['why'][:260]}")
     for t in sold:
         T.append(f"   SELL {t['ticker']} @ {_money(t['exit_price'])} – {t['exit_reason']}, P&L {_money(t['pnl_usd'])} ({link(t)})")
     T.append("\n2. Open positions")
-    T += [f"   {t['ticker']}: {t['qty']:g} @ {_money(t['entry_price'])}, exit by {t['planned_exit']} ({link(t)})" for t in open_t] or ["   none"]
+    live = {p["ticker"]: p for p in (snap.positions or [])} if snap else {}
+    for t in open_t:
+        p = live.get(t["ticker"], {})
+        upl, val = p.get("unrealized_pl"), p.get("market_value")
+        due = t["planned_exit"] or ""
+        when = (f"overdue (planned {due}); selling today at 3:45 pm ET" if due and due < day
+                else "selling today at 3:45 pm ET" if due == day else f"exit by {due}")
+        T.append(f"   {t['ticker']}: {t['qty']:g} @ {_money(t['entry_price'])}, now {_money(val)}, "
+                 f"unrealised {_money(upl)}; {when} ({link(t)})")
+    if not open_t:
+        T.append("   none")
     T.append("\n3. Closed trades and post-mortems")
     T += [f"   {t['ticker']}: {_pct(t['return_pct'])} vs SPY {_pct(t['spy_return_pct'])}, P&L {_money(t['pnl_usd'])}. "
           f"{t['post_mortem'] or ''}" for t in sold] or ["   none in the last session"]
@@ -135,13 +147,15 @@ def daily_report(conn, day: str, dashboard_url: str, last_session: str | None) -
     T.append(f"6. Funnel: {funnel_line(f) if f else 'n/a'}")
     T.append("7. Rule changes (last 24h): " + ("; ".join(f"{k}: {v[0]} -> {v[1]}" for rc in changes for k, v in rc.changes.items()) or "none")
              + f". In force: max position {rules.max_position_pct:.0%}, hold {rules.max_holding_days} days, "
-             f"paused={rules.pause_trading}, excluded sectors {rules.excluded_sectors or 'none'}")
+             f"paused={rules.pause_trading}{f' until {rules.pause_until}' if rules.pause_trading and rules.pause_until else ''}, excluded sectors {rules.excluded_sectors or 'none'}")
     T.append("8. Emails received (last 24h): " + ("; ".join(f"{m.from_addr}: {m.verdict} ({m.why})" for m in mails) or "none"))
     macro = MACRO_DAYS.get(day)
     T.append(f"9. Today's plan: news sweep done 7:00 ET, decisions 9:00, entries from 9:35, exits 15:45 ET. "
              f"Macro: {macro[1] + f' (sizes x{macro[0]})' if macro else 'no major release'}.")
     T.append(f"10. Running cost (24h): {cost[0]} model calls on Gemini free tier = $0.00 "
              f"(would be ${cost[1]:.2f} on the paid tier); hosting on free plans = $0.00.")
+    probs = conn.execute(select(alerts.c.text).where(alerts.c.created_at >= since).order_by(alerts.c.id)).all()
+    T.append("11. System notes (last 24h): " + ("; ".join(p.text.split(";")[0][:140] for p in probs) or "no problems"))
     text = "\n".join(T)
     html = "<div style='font-family:-apple-system,Segoe UI,sans-serif;font-size:14px;line-height:1.5'>" + \
         "".join(f"<p style='margin:4px 0'>{_linkify(H.escape(line))}</p>" for line in T) + "</div>"
