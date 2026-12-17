@@ -75,3 +75,8 @@ cp .env.example .env   # fill in keys
     gemini-3.1-flash-lite, then gemini-flash-lite-latest.
   - AMRZ's 1-day plan (analyst upgrade) meant selling on Tue; the exit job was down, so it is sold on Wed at
     15:45 ET (day 2, still inside the 3-day rule).
+- Decision (Wed 16 Dec, after the close): filters kept strict. Review found the devil's advocate never returned
+  "proceed" (29 reject, 14 reduce of 43), many ideas missed the score bar by about 0.01, and two losses cut fiscal.ai's
+  trust from 0.50 to 0.33. A moderate loosening was offered (expected 12-16 completed trades instead of fewer);
+  the owner chose to keep the rules as they are, putting trade quality ahead of the 20-trade target, in line with
+  "a trade without a good reason is worse than no trade".
