@@ -80,3 +80,9 @@ cp .env.example .env   # fill in keys
   trust from 0.50 to 0.33. A moderate loosening was offered (expected 12-16 completed trades instead of fewer);
   the owner chose to keep the rules as they are, putting trade quality ahead of the 20-trade target, in line with
   "a trade without a good reason is worse than no trade".
+- Decision (Fri 18 Dec, 8:15 am ET): the owner changed course to prioritise the committee's 20-trade minimum on the
+  last day. Rules version 2 loosened the quality filters only: score bar 0.30 -> 0.15 (floor 0.12), minimum
+  confidence 0.55 -> 0.50, devil's advocate advisory (a "reject" halves the size instead of blocking), up to 20 entries
+  and 25 open positions, Friday cutoff 11:00 -> 14:30 ET, minimum order $1,000 -> $500. Hard rules unchanged: one news
+  event and a written reason per trade, 10% cap per stock, cash reserve, no margin or shorting, everything sold by
+  3:45 pm ET. Result: 20 entries by noon ET (27 trades in the pilot), all protected, largest position 2.2%.
