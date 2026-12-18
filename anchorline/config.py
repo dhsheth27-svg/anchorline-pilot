@@ -130,6 +130,7 @@ class Rules(BaseModel):
     exit_time: time = F(time(15, 45), "Time-stops, trims and the Friday flatten run at 15:45 ET, 15 minutes before the close.")
 
     # --- Karthik-controllable filters ---
+    devil_can_veto: bool = F(True, "If false, a devil's-advocate 'reject' no longer blocks a trade; it halves the size instead.")
     pause_trading: bool = F(False, "Karthik can pause all new entries; exits still run.")
     pause_until: date | None = F(None, "Last day (ET, YYYY-MM-DD) of a temporary pause, e.g. today for 'pause for today'; "
                                        "empty means the pause lasts until Karthik lifts it.")
@@ -218,5 +219,5 @@ MIN_STOP_PCT = 0.02  # a stop tighter than 2% gets hit by ordinary noise
 MAX_TARGET_PCT = 0.15
 TYPICAL_ATR_PCT = 0.025  # a "normal" stock moves ~2.5% a day; sizing scales inversely to ATR around this
 ATR_SIZE_RANGE = (0.6, 1.3)
-MIN_ORDER_USD = 1_000  # below this a trade is not worth its spread
+MIN_ORDER_USD = 500  # below this a trade is not worth its spread
 LIQUID_USD = 50_000_000  # $/day traded: above this, real spreads are pennies, so a wide free-feed (IEX-only) quote is noise

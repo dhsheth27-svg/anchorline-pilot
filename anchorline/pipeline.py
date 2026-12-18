@@ -232,7 +232,7 @@ def shortlist(ctx: Ctx, rules: Rules, deadline: float) -> dict:
                 break
             continue
         vals["devil"] = d.model_dump()
-        if d.verdict == "reject":
+        if d.verdict == "reject" and rules.devil_can_veto:
             _reject(ctx.eng, r.id, "devil", f"devil's advocate: {d.key_risk}", **vals)
             out["rejected"] += 1
             continue

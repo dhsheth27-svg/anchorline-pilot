@@ -98,7 +98,7 @@ def size_position(p: Proposal, book: Book, rules: Rules) -> tuple[float, dict]:
     base = rules.target_position_pct * book.equity
     trust_x = min(max(p.trust / 0.5, 0.5), 1.2)
     atr_x = min(max(TYPICAL_ATR_PCT / max(m["atr_pct"], 1e-4), ATR_SIZE_RANGE[0]), ATR_SIZE_RANGE[1])
-    devil_x = 0.5 if p.devil_verdict == "reduce" else 1.0
+    devil_x = 0.5 if p.devil_verdict in ("reduce", "reject") else 1.0  # 'reject' only gets here when it cannot veto
     want = base * trust_x * atr_x * p.macro_factor * devil_x
     caps = {
         "entry_cap": rules.entry_cap_pct * book.equity - book.exposure(p.ticker),
@@ -145,7 +145,8 @@ def check_entry(p: Proposal, book: Book, rules: Rules, now_et: datetime, is_trad
         _line("Materiality", p.materiality, f">= {rules.min_materiality}", p.materiality >= rules.min_materiality),
         _line("Confidence", round(p.confidence, 3), f">= {rules.min_confidence}", p.confidence >= rules.min_confidence),
         _line("Score", round(p.final_score, 3), f">= {p.threshold:.3f}", p.final_score >= p.threshold),
-        _line("Devil's advocate", p.devil_verdict, "not reject", p.devil_verdict in ("proceed", "reduce")),
+        _line("Devil's advocate", p.devil_verdict, "not reject" if rules.devil_can_veto else "advisory (half size if reject)",
+              p.devil_verdict in ("proceed", "reduce") or not rules.devil_can_veto),
         _line("Price", m["price"], f">= ${rules.min_price}", m["price"] >= rules.min_price),
         _line("Avg daily volume", m["avg_volume"], f">= {rules.min_avg_volume:,}", m["avg_volume"] >= rules.min_avg_volume),
         _line("Avg daily $ volume", m["avg_dollar_volume"], f">= ${rules.min_avg_dollar_volume:,.0f}",

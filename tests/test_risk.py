@@ -205,3 +205,10 @@ def test_temporary_pause_ends_after_its_date():
     tue = MON + timedelta(days=1)
     assert "Trading not paused" not in failed(decide(rules=paused_today, now=tue))
     assert "Trading not paused" in failed(decide(rules=R.model_copy(update={"pause_trading": True}), now=tue))
+
+
+def test_devil_reject_halves_instead_of_blocking_when_veto_is_off():
+    assert "Devil's advocate" in failed(decide(prop(devil_verdict="reject")))
+    soft = R.model_copy(update={"devil_can_veto": False})
+    d = decide(prop(devil_verdict="reject"), rules=soft)
+    assert d.approved and d.sizing["devil_x"] == 0.5
